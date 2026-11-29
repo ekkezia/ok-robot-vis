@@ -7,9 +7,15 @@ v0.1 simulates every model (OWL-ViT, SAM, CLIP) from scene ground truth plus noi
 ## Run
 ```bash
 npm install --legacy-peer-deps
-npx vite            # dev server
-npx vite build      # single-file build in dist/index.html
+npm run dev         # dev server
+npm run build       # single-file build in dist/index.html
+npm run preview     # serve the built file locally
 ```
+
+## Deploy
+Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`): https://ekkezia.github.io/ok-robot-vis/
+
+`dist/` is not committed, so rebuilding locally never causes merge conflicts. Check a deploy's progress in the repo's **Actions** tab.
 
 ## Layout
 - `src/sim/sim.js` – seeded clutter layout, simulated OWL-ViT detections (ScanNet200 vocabulary) and SAM masks, CLIP-style embeddings, VoxelMap (5 cm), obstacle grid (10 cm, 20 cm inflation), retrieval with "A near B", standing-spot score (simplified, to verify), A*
