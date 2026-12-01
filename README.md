@@ -7,8 +7,9 @@ v0.1 simulates every model (OWL-ViT, SAM, CLIP) from scene ground truth plus noi
 ## Run
 ```bash
 npm install --legacy-peer-deps
-npx vite            # dev server
-npx vite build      # single-file build in dist/index.html
+npm run dev         # dev server
+npm run build       # single-file build in dist/index.html
+npm run preview     # serve the built file locally
 ```
 
 ## Layout
