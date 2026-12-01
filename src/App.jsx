@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import Scene from './Scene.jsx';
+import { OverlayCards } from './OverlayCards.jsx';
 import { useStore, live } from './store.js';
-import { Stepper, Explainer, Chat, StalePrompt, Phone, ServerView, Minimap, CommandBar, NavCard, Result, Intro, Anchors, Profile, BuildPanel, BuildToolbar, PovBadge, PovTransition, RobotHUD, ConceptOverlay, GraspScene } from './UI.jsx';
+import { Stepper, Explainer, Chat, StalePrompt, Phone, ServerView, Minimap, CommandBar, NavCard, Result, Intro, Anchors, Profile, BuildPanel, BuildToolbar, PovBadge, PovTransition, RobotHUD, ConceptOverlay, GraspScene, PhonePointers, Welcome, NavControls } from './UI.jsx';
 
 const FP = ['enter', 'command', 'result'];
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -10,10 +11,14 @@ live.keys = new Set();
 
 function useDragLook() {
   const drag = useRef(null);
-  const can = () => FP.concat('upload').includes(useStore.getState().stage) && !useStore.getState().build;
+  const st = () => useStore.getState(); const navCam = () => st().stage === 'nav' && st().navView !== 'orbit';
+  const can = () => (FP.concat('upload').includes(st().stage) || navCam()) && !st().build;
   return {
     onPointerDown: e => { if (!can() || e.target.tagName !== 'CANVAS') return; drag.current = [e.clientX, e.clientY]; },
-    onPointerMove: e => { if (!drag.current) return; const [x, y] = drag.current; live.yaw += (e.clientX - x) * 0.006; live.pitch = Math.max(-1.1, Math.min(0.5, live.pitch + (e.clientY - y) * 0.004)); drag.current = [e.clientX, e.clientY]; },
+    onPointerMove: e => { if (!drag.current) return; const [x, y] = drag.current; const dx = (e.clientX - x), dy = (e.clientY - y); drag.current = [e.clientX, e.clientY];
+      if (navCam()) { const L = live.navLook || (live.navLook = { yaw: 0, pitch: 0, fov: 0 }); L.yaw = Math.max(-1.6, Math.min(1.6, L.yaw + dx * 0.005)); L.pitch = Math.max(-0.7, Math.min(0.9, L.pitch + dy * 0.004)); return; }
+      live.yaw += dx * 0.006; live.pitch = Math.max(-1.1, Math.min(0.5, live.pitch + dy * 0.004)); },
+    onWheel: e => { if (!navCam() || e.target.tagName !== 'CANVAS') return; const L = live.navLook || (live.navLook = { yaw: 0, pitch: 0, fov: 0 }); L.fov = Math.max(-10, Math.min(45, L.fov - e.deltaY * 0.03)); },
     onPointerUp: () => (drag.current = null), onPointerLeave: () => (drag.current = null),
     onClick: e => { if (useStore.getState().build && e.target.tagName === 'CANVAS') live.buildClick?.(); },
   };
@@ -51,17 +56,20 @@ export default function App() {
         <Intro />
         <Minimap />
         <Phone />
+        <PhonePointers />
         <Profile />
-        <div className="bottom"><NavCard /><Chat /><CommandBar /><Result /></div>
+        <div className="bottom"><NavCard /><NavControls /><Chat /><CommandBar /><Result /></div>
         <GraspScene />
         <BuildToolbar />
         <BuildPanel />
         <ServerView />
+        <OverlayCards mode="stage" />
         <StalePrompt />
         <PovTransition />
       </div>
       <Explainer />
       <ConceptOverlay />
+      <Welcome />
     </div>
   );
 }

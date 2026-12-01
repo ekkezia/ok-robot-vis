@@ -51,6 +51,12 @@ const SLOTS = [[10.8, 0], [10.8, 4.4], [0, 8.8], [5.4, 8.8], [10.8, 8.8]];
 const PALETTE = [{ floor: '#d8c3a0', wall: '#f3e7d3' }, { floor: '#b5c7d9', wall: '#e3edf5' }, { floor: '#c9d6b3', wall: '#eef3e3' }, { floor: '#d9b8b8', wall: '#f5e6e6' }, { floor: '#c4bcd6', wall: '#ece8f5' }];
 
 export const useStore = create((set, get) => ({
+  navView: 'cam', setNavView: (v) => set({ navView: v }), // 'cam' = robot head camera, 'orbit' = free orbit around the robot
+  navGate: null, navIntro: false, navSeg: null, // navigation pauses between steps (see NavDriver in Scene.jsx)
+  navNext: () => { live.navCmd = 'next'; }, navBack: () => { live.navCmd = 'back'; },
+  ocKey: null, ocManual: 0, // which overlay card set is showing (shared so the server's arrow can step it)
+  povFx: false, // a perspective-change transition is playing: overlays and the POV badge wait for it
+  welcome: true, closeWelcome: () => set({ welcome: false }), openWelcome: () => set({ welcome: true }),
   stage: 'overview', roomId: null, roomsVer: 0, editVer: 0,
   clutter: Object.fromEntries(ROOMS.map(r => [r.id, 35])), seed: Object.fromEntries(ROOMS.map(r => [r.id, 1])),
   scan: null, scanProgress: 0, serverStep: 'detect',
@@ -90,9 +96,30 @@ export const useStore = create((set, get) => ({
     const r = S.retrieve(scan.voxels, chip.a, chip.b); const t = S.retrieveTarget(scan.voxels, chip.c);
     set({ chip, retrieval: { ...r, target: t.chosen } });
   },
-  go: () => set({ stage: 'nav', nav: { phase: 'start' } }),
+  go: () => set({ stage: 'nav', nav: { phase: 'start' }, navView: 'cam' }),
   setNav: (patch) => set({ nav: { ...get().nav, ...patch } }),
   finish: (result) => set({ stage: 'result', result }),
+  // Stepper: which steps can be jumped to right now, and the jump itself (back to any earlier step).
+  canGo: (k) => {
+    const { stage, roomId, scan, chip, build } = get(); if (build) return false;
+    const i = STAGES.findIndex(x => x[0] === k), cur = STAGES.findIndex(x => x[0] === stage);
+    if (i >= cur) return false; if (k === 'overview') return true; if (!roomId) return false;
+    if (k === 'enter' || k === 'scan') return true;
+    const has = scan && scan.roomId === roomId; if (!has) return false;
+    return k === 'nav' ? !!chip : true;
+  },
+  goStage: (k) => {
+    const g = get(); if (!g.canGo(k)) return;
+    const resetRobot = () => { live.robot[g.roomId] = null; live.carry = null; live.carryPos = null; live.grasp = null; live.dropZ = null; useStore.setState({ navProg: 0 }); };
+    set({ mapFull: false, stalePrompt: false });
+    if (k === 'overview') return g.toOverview();
+    if (k === 'enter') { resetRobot(); return g.enterRoom(g.roomId); }
+    if (k === 'scan') { resetRobot(); return g.startScan(); }
+    if (k === 'upload') { resetRobot(); return set({ stage: 'upload', uploading: false, nav: null, result: null }); }
+    if (k === 'server') { resetRobot(); return set({ stage: 'server', serverStep: 'detect', nav: null, result: null }); }
+    if (k === 'command') { resetRobot(); return g.toCommand(); }
+    if (k === 'nav') { resetRobot(); return set({ stage: 'nav', nav: { phase: 'start' }, result: null }); }
+  },
   setUseOldMap: (v) => set({ useOldMap: v, stalePrompt: false }),
   setMapFull: (v) => set({ mapFull: v }),
   setSheet: (v) => set({ sheet: v }),

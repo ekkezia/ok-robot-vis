@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CONCEPTS } from './concepts/index.js';
-import { OverlayCards } from './OverlayCards.jsx';
+import { OverlayCards, beatInfo, nextBeat } from './OverlayCards.jsx';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -15,12 +15,18 @@ const A_COL = '#f28c28', B_COL = '#3b82f6', C_COL = '#9b5de5';
 const room = (id) => roomById(id);
 
 export function Stepper() {
-  const stage = useStore(s => s.stage); const idx = STAGES.findIndex(s => s[0] === stage); const toOverview = useStore(s => s.toOverview);
+  const s = useStore(); const idx = STAGES.findIndex(x => x[0] === s.stage);
   return (
     <div className="stepper">
-      <button className="home" onClick={toOverview} aria-label="Back to house">⌂</button>
-      <ol>{STAGES.map(([k, l], i) => <li key={k} className={i === idx ? 'on' : i < idx ? 'done' : ''}><span>{i + 1}</span><em>{l}</em></li>)}</ol>
-      <div className="now">{STAGES[idx]?.[1]}</div>
+      <button className="home" onClick={s.toOverview} aria-label="Back to house">⌂</button>
+      <ol>{STAGES.map(([k, l], i) => { const can = s.canGo(k); const cls = i === idx ? 'on' : i < idx ? 'done' : '';
+        return <li key={k} className={cls}>{can
+          ? <button onClick={() => s.goStage(k)} title={`Go back to ${l} · ${POV_NAME[STAGE_POV[k]]}`} aria-label={`Go back to step ${i + 1}: ${l}, ${POV_NAME[STAGE_POV[k]]}`}><span>{i + 1}</span><i className="st-pov"><PovIcon pov={STAGE_POV[k]} size={9} /></i><em>{l}</em></button>
+          : <div aria-current={i === idx ? 'step' : undefined} title={POV_NAME[STAGE_POV[k]]}><span>{i + 1}</span><i className="st-pov"><PovIcon pov={STAGE_POV[k]} size={9} /></i><em>{l}</em></div>}</li>; })}</ol>
+      <label className="now"><span className="sr">Step</span>
+        <select value={s.stage} onChange={e => s.goStage(e.target.value)} aria-label="Go to step">
+          {STAGES.map(([k, l], i) => <option key={k} value={k} disabled={k !== s.stage && !s.canGo(k)}>{i + 1}. {l}</option>)}
+        </select></label>
     </div>
   );
 }
@@ -37,7 +43,7 @@ export function Explainer() {
       <div className="inner">
         <p className="kicker">How it works</p>
         <h2>{e.title}</h2>
-        <OverlayCards />
+        <OverlayCards mode="sheet" />
         {e.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
         {e.concepts?.length > 0 && <div className="deeper"><b>Go deeper</b>{e.concepts.filter(id => CONCEPTS[id]).map(id => <button key={id} onClick={() => s.openConcept(id)} title={CONCEPTS[id].short}>{CONCEPTS[id].title}</button>)}</div>}
         {e.facts && <dl>{e.facts.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
@@ -140,14 +146,34 @@ function Upload() {
   );
 }
 
+// Big arrows that point at the phone's buttons (record, export & upload). Follows the target every frame.
+function Pointer({ target, color, label, side = 'left' }) {
+  const el = useRef(null);
+  useEffect(() => { let raf; const tick = () => { const a = el.current; if (a) { const t = document.querySelector(target); const base = a.parentElement?.getBoundingClientRect();
+    if (!t || !base || !t.getClientRects().length) a.style.visibility = 'hidden';
+    else { const r = t.getBoundingClientRect(); a.style.visibility = 'visible'; const x = side === 'right' ? r.right - base.left + 8 : r.left - base.left - 8; a.style.transform = `translate(${Math.round(x)}px, ${Math.round(r.top - base.top + r.height / 2)}px)`; } }
+    raf = requestAnimationFrame(tick); }; tick(); return () => cancelAnimationFrame(raf); }, [target, side]);
+  return <div ref={el} className={'pointer ' + side} style={{ '--pc': color }} aria-hidden="true"><span>{label}</span><svg viewBox="0 0 64 32" width="64" height="32"><path d="M2 16H50" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /><path d="M42 4 62 16 42 28z" fill="currentColor" /></svg></div>;
+}
+const wideScreen = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches; // dialog sits left of the phone there
+export function PhonePointers() {
+  const s = useStore(); if (!s.roomId || s.build) return null;
+  if (s.stage === 'enter') return <Pointer target=".recbtn.glow" color="#e5402b" label="Tap to record" side={wideScreen() ? 'right' : 'left'} />;
+  if (s.stage === 'upload' && !s.uploading) return <Pointer target=".phone .upload .pulse" color="#22d3ee" label="Tap to upload" side={wideScreen() ? 'right' : 'left'} />;
+  return null;
+}
+
 // ---------------- server view ----------------
 export function ServerView() {
   const s = useStore(); if (s.stage !== 'server' || !s.scan) return null;
   const i = SERVER_STEPS.indexOf(s.serverStep);
-  const next = () => (i < SERVER_STEPS.length - 1 ? s.setServerStep(SERVER_STEPS[i + 1]) : s.toCommand());
+  const NAMES = ['OWL-ViT', 'SAM', 'CLIP', 'VoxelMap', 'Obstacles'];
+  const { more, bi, n } = beatInfo(s); // more card sets left for this model → the arrow steps them first
+  const nextName = i < SERVER_STEPS.length - 1 ? NAMES[i + 1] : 'the command';
+  const next = () => (more ? nextBeat() : i < SERVER_STEPS.length - 1 ? s.setServerStep(SERVER_STEPS[i + 1]) : s.toCommand());
   return (
     <div className="server">
-      <header><b>robot-gpu</b><span>okrobot / build_map.py</span><nav>{SERVER_STEPS.map((k, j) => <button key={k} className={j === i ? 'on' : j < i ? 'done' : ''} onClick={() => s.setServerStep(k)}>{['OWL-ViT', 'SAM', 'CLIP', 'VoxelMap', 'Obstacles'][j]}</button>)}</nav></header>
+      <header><b>robot-gpu</b><span>okrobot / build_map.py</span><nav>{SERVER_STEPS.map((k, j) => <button key={k} className={j === i ? 'on' : j < i ? 'done' : ''} onClick={() => s.setServerStep(k)}>{NAMES[j]}</button>)}</nav></header>
       <div className="body">
         {s.serverStep === 'detect' && <FramePanel mode="detect" />}
         {s.serverStep === 'segment' && <FramePanel mode="segment" />}
@@ -155,7 +181,9 @@ export function ServerView() {
         {s.serverStep === 'voxel' && <VoxelPanel />}
         {s.serverStep === 'obstacle' && <ObstaclePanel />}
       </div>
-      <footer><Log step={s.serverStep} /><button className="primary arrowbtn" onClick={next} aria-label={i < SERVER_STEPS.length - 1 ? 'Next step' : 'Back to the room'} data-tip={i < SERVER_STEPS.length - 1 ? 'Next step' : 'Back to the room'}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button></footer>
+      <footer><Log step={s.serverStep} />{more
+        ? <button className="primary arrowbtn" onClick={next} aria-label={`Next card (${bi + 2} of ${n})`} data-tip={`Next card · ${bi + 2}/${n}`}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+        : <button className="primary gonext" onClick={next}>Go to {nextName} <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}</footer>
     </div>
   );
 }
@@ -258,8 +286,10 @@ export function Minimap() {
   }, [show, layers]);
   if (!show) return null;
   return (
-    <div className={'minimap' + (full ? ' full' : '')} data-anchor="minimap pinA pinC stand">
-      <canvas ref={cv} width={S.GW * (full ? 12 : 4)} height={S.GD * (full ? 12 : 4)} onClick={() => !full && s.setMapFull(true)} />
+    <div className={'minimap' + (full ? ' full' : '') + (s.stage === 'nav' && !full && !s.povFx ? ' pov' : '') + (s.navIntro && !s.povFx ? ' map-intro' : '')} data-anchor="minimap pinA pinC stand">
+      {s.stage === 'nav' && !full && !s.povFx && <span className="maplabel"><i />Robot's map · live</span>}
+      {s.navIntro && !s.povFx && !full && <span className="mapcallout">Watch the robot's map: it plans and drives here</span>}
+      <canvas ref={cv} width={S.GW * (full ? 12 : s.stage === 'nav' ? 7 : 4)} height={S.GD * (full ? 12 : s.stage === 'nav' ? 7 : 4)} onClick={() => !full && s.setMapFull(true)} />
       {full && <div className="maptools"><b>Robot's map</b>{Object.keys(layers).map(k => <label key={k}><input type="checkbox" checked={layers[k]} onChange={() => setLayers({ ...layers, [k]: !layers[k] })} />{{ heat: 'CLIP match', stand: 'Standing score', astar: 'A* search' }[k]}</label>)}<Candidates /><button className="ghost" onClick={() => s.setMapFull(false)}>Close</button></div>}
       {!full && <button className="expand" onClick={() => s.setMapFull(true)} aria-label="Full-screen map">⤢</button>}
     </div>
@@ -359,6 +389,19 @@ function Voice() {
   );
 }
 
+// Back / Next between navigation steps (the robot waits after each one).
+const GATE_TEXT = { retrieve: 'Found it in memory', stand: 'Picked where to stand', astar: 'Path planned', face: 'Arrived', grasp: 'Grasp done', drop: 'Dropped' };
+export function NavControls() {
+  const s = useStore(); if (s.stage !== 'nav' || s.povFx) return null; const g = s.navGate; const seg = s.navSeg;
+  const tgt = g && s.chip ? (g.leg === 'C' ? s.chip.c : s.chip.a) : null;
+  return (
+    <div className="navctl" role="group" aria-label="Navigation steps">
+      <button className="ghost" onClick={s.navBack} disabled={!g || !g.canBack} aria-label="Replay the previous step">‹ Back</button>
+      <div className="navctl-mid">{s.navIntro ? <><b>Getting ready</b><span>Look at the robot's map (top left)</span></> : g ? <><b>{GATE_TEXT[g.name] || 'Step done'}{tgt ? ` · ${tgt}` : ''}</b><span>Step {g.j + 1} of {g.total} · read the cards, then continue</span></> : <><b>Robot is working…</b><span>{seg ? `Step ${seg.j + 1} of ${seg.total}` : ''}</span></>}</div>
+      <button className={'primary' + (g ? ' pulse' : '')} onClick={s.navNext} disabled={!g} aria-label="Next step">Next ›</button>
+    </div>
+  );
+}
 export function NavCard() {
   const s = useStore(); if (s.stage !== 'nav' || !s.nav) return null;
   if (s.nav.phase === 'grasp' && s.nav.missing) return <div className="navcard"><b>Nothing to grasp</b><span>The map says the object is here, but it is not.</span></div>;
@@ -450,17 +493,54 @@ export function Result() {
     </div>
   );
 }
+export const GITHUB_URL = 'https://github.com/ekkezia/ok-robot-vis';
+const GitHubIcon = () => <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z" /></svg>;
+
+// Full-screen title card shown on load (house keeps rendering behind it), like the KLT explainer's.
+export function Welcome() {
+  const welcome = useStore(s => s.welcome); const close = useStore(s => s.closeWelcome); const begin = useRef(null);
+  useEffect(() => {
+    if (!welcome) return; begin.current?.focus();
+    const onKey = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); close(); } };
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
+  }, [welcome]);
+  if (!welcome) return null;
+  return (
+    <div className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div className="welcome-inner">
+        <p className="w-kicker">Robot Perception · An interactive simulation</p>
+        <h1 id="welcome-title">OK-Robot Vis</h1>
+        <p className="w-sub">A hands-on simulation of <b>OK-Robot</b> (NYU &amp; AI at Meta, 2024), a robot that tidies real homes using only off-the-shelf AI models.</p>
+        <ol className="w-steps"><li><b>Scan</b> a room with an iPhone</li><li><b>Watch</b> the robot build its memory</li><li><b>Tell</b> it what to move</li></ol>
+        <div className="w-row">
+          <button ref={begin} className="w-begin" onClick={close}>Begin</button>
+          <a className="w-gh" href={GITHUB_URL} target="_blank" rel="noopener noreferrer"><GitHubIcon />GitHub</a>
+        </div>
+        <p className="w-keys"><kbd>Enter</kbd> begin · drag to orbit · scroll to zoom · right-drag or <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> to pan · then tap a person to start</p>
+      </div>
+    </div>
+  );
+}
+
 export function Intro() {
-  const stage = useStore(s => s.stage); const b = useStore(s => s.build); const openBuild = useStore(s => s.openBuild); if (stage !== 'overview' || b) return null;
-  return <div className="intro"><h1>OK-Robot House</h1><p>Tap someone in the house to scan their room, watch the robot build its memory, then send it on a job.</p><BuildButton onClick={() => openBuild()} /></div>;
+  const stage = useStore(s => s.stage); const b = useStore(s => s.build); const openBuild = useStore(s => s.openBuild); const welcome = useStore(s => s.welcome); const openWelcome = useStore(s => s.openWelcome);
+  if (stage !== 'overview' || b || welcome) return null;
+  return (
+    <div className="intro">
+      <p className="intro-cta"><span className="intro-arrow" aria-hidden="true">↗</span><span>Pick a room to start: tap one of the people the <b>arrows</b> point to.</span></p>
+      <p className="intro-hint">Drag to orbit · scroll to zoom · right-drag to pan</p>
+      <div className="intro-row"><BuildButton onClick={() => openBuild()} /><button className="ghost" onClick={openWelcome}>About</button><a className="ghost intro-gh" href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub repository"><GitHubIcon /></a></div>
+    </div>
+  );
 }
 
 export function Anchors() {
   const s = useStore(); const list = anchorList(s); const refs = useRef({});
   useEffect(() => { let raf; const tick = () => { const a = live.anchors || {}; for (const [id, el] of Object.entries(refs.current)) { if (!el) continue; const p = a[id]; if (!p || !p.vis) { el.style.visibility = 'hidden'; continue; } el.style.visibility = 'visible'; el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`; } raf = requestAnimationFrame(tick); }; tick(); return () => cancelAnimationFrame(raf); }, []);
   return <div className="anchors">{list.map(a => a.kind === 'tag'
-    ? <button key={a.id} ref={el => (refs.current[a.id] = el)} className="tag" style={{ '--c': a.room.character.color }} onClick={() => s.enterRoom(a.room.id)}><b>{a.room.character.name}</b><span>{a.room.name}</span></button>
-    : <div key={a.id} ref={el => (refs.current[a.id] = el)} className="pin" style={{ '--c': a.col }}><b>{a.letter}</b>{a.text}</div>)}</div>;
+    ? <button key={a.id} ref={el => (refs.current[a.id] = el)} className="tag" style={{ '--c': a.room.character.color }} onClick={() => s.enterRoom(a.room.id)} aria-label={`Start in ${a.room.name} with ${a.room.character.name}`}><i className="tagarrow" aria-hidden="true" /><b>{a.room.character.name}</b><span>{a.room.name}</span><em className="tagcta">Tap to start</em></button>
+    : a.kind === 'robot' ? <div key={a.id} ref={el => (refs.current[a.id] = el)} className="robotmark" data-anchor="robot" aria-hidden="true"><b>Robot</b><i /></div>
+    : <div key={a.id} ref={el => (refs.current[a.id] = el)} className="pin" data-anchor={`pin${a.letter} scene-pin${a.letter}`} style={{ '--c': a.col }}><b>{a.letter}</b>{a.text}</div>)}</div>;
 }
 
 function Avatar({ r }) {
@@ -545,21 +625,52 @@ export function BuildToolbar() {
 }
 
 // ---------------- POV cues ----------------
+// Which point of view each stepper step is seen from, and a small symbol for each.
+export const STAGE_POV = { overview: 'house', enter: 'char', scan: 'char', upload: 'char', server: 'server', command: 'char', nav: 'robot', result: 'char' };
+const POV_NAME = { house: 'House view', char: "Character's eyes", server: "Robot's computer", robot: "Robot's camera" };
+export function PovIcon({ pov, size = 14 }) {
+  const d = {
+    house: <path d="M3 11 12 4l9 7M6 10v9h12v-9" />,
+    char: <><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+    server: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></>,
+    robot: <><rect x="5" y="8" width="14" height="11" rx="3" /><path d="M12 8V4M9 13h.01M15 13h.01" /><circle cx="12" cy="3.5" r="1.2" /></>,
+  }[pov];
+  return <svg className={'povicon pi-' + pov} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+}
 export function povOf(s) { if (s.build || s.stage === 'overview') return 'house'; if (s.stage === 'server') return 'server'; if (s.stage === 'nav') return 'robot'; return 'char'; }
-function povText(s, pov) { const r = s.roomId && room(s.roomId); return { house: ['House view', 'Pick a person or build'], server: ["Robot's computer", 'Processing your scan'], robot: ["Robot's head camera", 'You are seeing what the robot sees'], char: [r ? (r.character.name === 'You' ? 'Your eyes' : `${r.character.name}'s eyes`) : 'First person', 'First-person view'] }[pov]; }
+function povText(s, pov) { const r = s.roomId && room(s.roomId); return { house: ['House view', 'Pick a person or build'], server: ["Robot's computer", 'Processing your scan'], robot: s.navView === 'orbit' ? ['Orbiting the robot', 'Free camera around the robot'] : ["Robot's head camera", 'You are seeing what the robot sees'], char: [r ? (r.character.name === 'You' ? 'Your eyes' : `${r.character.name}'s eyes`) : 'First person', 'First-person view'] }[pov]; }
 export function PovBadge() {
   const s = useStore(); const pov = povOf(s); if (pov === 'house') return null; const [t, sub] = povText(s, pov); const r = s.roomId && room(s.roomId);
-  return <div className={'povbadge pov-' + pov} style={{ '--c': pov === 'char' ? r?.character.color : undefined }}><i />{'Viewing as: '}<b>{t}</b></div>;
+  if (s.povFx) return null; // appears once the transition has finished
+  return <div className={'povbadge pov-' + pov} style={{ '--c': pov === 'char' ? r?.character.color : undefined }}><span className="pb-icon"><PovIcon pov={pov} size={15} /></span>{'Viewing as: '}<b>{t}</b></div>;
 }
+// Perspective change effects. Robot / computer: the screen powers on (CRT line → full frame → boot text) and
+// HOLDS; the user presses Continue, then it flickers off to reveal the new view. Character: eyes stay shut with
+// the message until Continue, then they blink open. While this shows, povFx is true (overlays + badge wait).
+const POV_OUT_MS = { robot: 650, server: 650, char: 900 };
 export function PovTransition() {
-  const s = useStore(); const pov = povOf(s); const prev = useRef(pov); const [show, setShow] = useState(null);
-  useEffect(() => { if (prev.current !== pov) { if (pov !== 'house') { setShow(pov); const t = setTimeout(() => setShow(null), 1700); prev.current = pov; return () => clearTimeout(t); } prev.current = pov; } }, [pov]);
+  const s = useStore(); const pov = povOf(s); const prev = useRef(pov); const [show, setShow] = useState(null); const [leaving, setLeaving] = useState(false); const btn = useRef(null);
+  useEffect(() => { if (prev.current !== pov) { prev.current = pov; if (pov !== 'house') { setShow(pov); setLeaving(false); useStore.setState({ povFx: true }); } else { setShow(null); useStore.setState({ povFx: false }); } } }, [pov]);
+  const go = () => { if (leaving) return; setLeaving(true); setTimeout(() => { setShow(null); setLeaving(false); useStore.setState({ povFx: false }); }, POV_OUT_MS[show] || 600); };
+  useEffect(() => { if (!show) return; const t = setTimeout(() => btn.current?.focus(), 900); const onKey = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; window.addEventListener('keydown', onKey); return () => { clearTimeout(t); window.removeEventListener('keydown', onKey); }; }, [show, leaving]);
   if (!show) return null; const r = s.roomId && room(s.roomId);
   const msg = { robot: ['You are now the robot', "Everything from here is the robot's head camera"], server: ["Switching to the robot's computer", 'The heavy models run here, not on the phone'], char: r?.character.name === 'You' ? ['This is your view', 'First person, in your test room'] : [`You are ${r?.character.name || 'the character'}`, 'Seeing through their eyes'] }[show];
-  return <div className={'povflash pov-' + show} style={{ '--c': r?.character.color }}><div><b>{msg[0]}</b><span>{msg[1]}</span></div></div>;
+  const label = { robot: 'See through the robot', server: 'Open the computer', char: 'Open your eyes' }[show];
+  const card = <div className={'pov-msg' + (show === 'char' ? '' : ' dark')}><PovIcon pov={show} size={26} /><b>{msg[0]}</b><span>{msg[1]}</span>
+    <button ref={btn} className="pov-go" onClick={go}>{label} <span aria-hidden="true">›</span></button><small>or press Enter</small></div>;
+  if (show === 'char') return <div className={'povfx blink' + (leaving ? ' leaving' : '')} style={{ '--c': r?.character.color }} role="dialog" aria-label={msg[0]}><i className="lid top" /><i className="lid bot" />{card}</div>;
+  const boot = show === 'robot' ? ['> head camera ......... on', '> depth sensor ........ on', '> voxel memory ........ loaded', '> ready · waiting for you'] : ['$ ssh robot-gpu', 'connected · GPU ready', '$ python okrobot/build_map.py', '> ready · waiting for you'];
+  return (
+    <div className={'povfx crt crt-' + show + (leaving ? ' leaving' : '')} role="dialog" aria-label={msg[0]}>
+      <div className="crt-screen">
+        <pre className="crt-boot">{boot.map((l, i) => <span key={i} style={{ animationDelay: `${0.55 + i * 0.18}s` }}>{l}{'\n'}</span>)}</pre>
+        {card}
+      </div>
+    </div>
+  );
 }
 export function RobotHUD() {
-  const stage = useStore(s => s.stage); if (stage !== 'nav') return null;
+  const stage = useStore(s => s.stage); const view = useStore(s => s.navView); if (stage !== 'nav' || view === 'orbit') return null;
   return <div className="robothud" aria-hidden="true"><i className="c1" /><i className="c2" /><i className="c3" /><i className="c4" /><span className="rec">ROBOT CAM · head camera</span><span className="cross" /></div>;
 }
 
