@@ -60,7 +60,7 @@ function Character({ room, hidden, onPick, showTag }) {
 }
 
 function Robot({ room, glow }) {
-  const g = useRef(), ring = useRef(), mat = useRef();
+  const g = useRef(), ring = useRef(), mat = useRef(), arm = useRef(), fl = useRef(), fr = useRef();
   useLayoutEffect(() => { if (room === ROOMS[0]) g.current?.traverse(o => { if (o !== ring.current) o.layers.enable(30); }); });
   useFrame(({ clock }) => {
     const r = live.robot[room.id] || (live.robot[room.id] = { x: room.dock[0], z: room.dock[1], yaw: Math.atan2(-(2.5 - room.dock[0]), -(2 - room.dock[1])) });
@@ -68,12 +68,24 @@ function Robot({ room, glow }) {
     const p = glow ? 0.5 + 0.5 * Math.sin(clock.elapsedTime * 4) : 0;
     if (mat.current) mat.current.emissiveIntensity = glow ? 0.4 + p : 0;
     if (ring.current) { ring.current.visible = glow; ring.current.scale.setScalar(1 + p * 0.25); }
+    // arm: lift to the grasp height and close the fingers during the grasp; raise to z_max before a drop
+    const st = useStore.getState(); const ph = st.stage === 'nav' && st.roomId === room.id ? st.nav?.phase : null; const t = st.navProg || 0;
+    let y = 0.75, gap = 0.03;
+    if (ph === 'grasp' && live.grasp) { const gy = Math.min(1.2, Math.max(0.12, live.grasp.p[1])); const k = Math.min(1, Math.max(0, (t - 0.62) / 0.28)); y = 0.75 + (gy - 0.75) * k; gap = t > 0.9 ? 0.03 - 0.02 * Math.min(1, (t - 0.9) / 0.06) : 0.03; }
+    else if (ph === 'drop' && live.dropZ) { const k = Math.min(1, t / 0.6); y = 0.75 + (Math.min(1.25, live.dropZ) - 0.75) * k; gap = t > 0.85 ? 0.03 : 0.012; }
+    else if (live.carry && live.carry.roomId === room.id) gap = 0.012;
+    if (arm.current) arm.current.position.y += (y - arm.current.position.y) * 0.15;
+    if (fl.current) { fl.current.position.x = -gap; fr.current.position.x = gap; }
   });
   return (
-    <group ref={g}>
+    <group ref={g} userData={{ hideInScan: true }}>
       <mesh position={[0, 0.16, 0]}><cylinderGeometry args={[0.18, 0.18, 0.3, 20]} /><meshStandardMaterial ref={mat} color="#2b2f36" emissive="#7cf0ff" emissiveIntensity={0} /></mesh>
       <mesh position={[0.08, 0.85, 0]}><boxGeometry args={[0.06, 1.1, 0.06]} /><meshStandardMaterial color="#d7dbe0" /></mesh>
-      <mesh position={[0.08, 0.75, -0.2]}><boxGeometry args={[0.05, 0.05, 0.42]} /><meshStandardMaterial color="#f2c14e" /></mesh>
+      <group ref={arm} position={[0.08, 0.75, 0]}>
+        <mesh position={[0, 0, -0.2]}><boxGeometry args={[0.05, 0.05, 0.42]} /><meshStandardMaterial color="#f2c14e" /></mesh>
+        <mesh ref={fl} position={[-0.03, -0.03, -0.42]}><boxGeometry args={[0.012, 0.06, 0.05]} /><meshStandardMaterial color="#20242a" /></mesh>
+        <mesh ref={fr} position={[0.03, -0.03, -0.42]}><boxGeometry args={[0.012, 0.06, 0.05]} /><meshStandardMaterial color="#20242a" /></mesh>
+      </group>
       <mesh position={[0.08, 1.45, 0]}><boxGeometry args={[0.14, 0.1, 0.12]} /><meshStandardMaterial color="#20242a" /></mesh>
       <mesh position={[0.08, 1.45, -0.065]}><circleGeometry args={[0.025, 12]} /><meshBasicMaterial color="#7cf0ff" /></mesh>
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}><ringGeometry args={[0.3, 0.38, 40]} /><meshBasicMaterial color="#7cf0ff" transparent opacity={0.8} /></mesh>
@@ -123,7 +135,7 @@ function Markers() {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}><ringGeometry args={[0.12, 0.17, 32]} /><meshBasicMaterial color={col} /></mesh>
     </group>
   );
-  return <group>{mk(pA, A_COL, 'A', chip.a)}{chip.b !== 'floor' && mk(pB, B_COL, 'B', chip.b)}{mk(pC, C_COL, 'C', chip.c)}</group>;
+  return <group userData={{ hideInScan: true }}>{mk(pA, A_COL, 'A', chip.a)}{chip.b !== 'floor' && mk(pB, B_COL, 'B', chip.b)}{mk(pC, C_COL, 'C', chip.c)}</group>;
 }
 
 // ---------- keyframe capture: RGB, depth and object-ID passes from the scan camera ----------
@@ -156,10 +168,12 @@ function livePreview(gl, scene, room, canvas) {
   const ctx = canvas.getContext('2d'); const im = ctx.createImageData(120, 160);
   for (let y = 0; y < 160; y++) for (let x = 0; x < 120; x++) { const si = ((159 - y) * 120 + x) * 4, di = (y * 120 + x) * 4; const v = pbuf[si] / 255; const n = v > 0.004 ? heat(v) : [10, 4, 20]; const g = 0.9 + 0.1 * Math.sin((x * 7 + y * 13) % 17); im.data[di] = n[0] * g; im.data[di + 1] = n[1] * g; im.data[di + 2] = n[2] * g; im.data[di + 3] = 255; }
   ctx.putImageData(im, 0, 0);
+  let lo = 255, hi = 0; for (let q = 0; q < pbuf.length; q += 4) { const v = pbuf[q]; if (v > 1) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+  const toM = (v) => S.DEPTH_RANGE.near + (1 - v / 255) * (S.DEPTH_RANGE.far - S.DEPTH_RANGE.near); live.depthStats = hi ? { dmin: toM(hi), dmax: toM(lo) } : null;
 }
 const buf = new Uint8Array(S.IMG_W * S.IMG_H * 4);
 // Linear depth (near = 1, far = 0) so 8-bit readback keeps useful precision, like Record3D's heat map.
-const depthMat = new THREE.ShaderMaterial({ uniforms: { near: { value: 0.1 }, far: { value: 4.5 } },
+const depthMat = new THREE.ShaderMaterial({ uniforms: { near: { value: S.DEPTH_RANGE.near }, far: { value: S.DEPTH_RANGE.far } },
   vertexShader: 'varying float vz; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vz = -mv.z; gl_Position = projectionMatrix * mv; }',
   fragmentShader: 'uniform float near; uniform float far; varying float vz; void main(){ float t = 1.0 - clamp((vz - near) / (far - near), 0.0, 1.0); gl_FragColor = vec4(vec3(t), 1.0); }' });
 function grab(gl, gamma) {
@@ -168,9 +182,7 @@ function grab(gl, gamma) {
   for (let y = 0; y < S.IMG_H; y++) for (let x = 0; x < S.IMG_W; x++) { const si = ((S.IMG_H - 1 - y) * S.IMG_W + x) * 4, di = (y * S.IMG_W + x) * 4; for (let k = 0; k < 3; k++) im.data[di + k] = gamma ? 255 * Math.pow(buf[si + k] / 255, 1 / 2.2) : buf[si + k]; im.data[di + 3] = 255; }
   ctx.putImageData(im, 0, 0); return { canvas: c, data: im.data };
 }
-function renderKeyframe(gl, scene, room, i) {
-  const local = S.makeCamera(charPos(room), room.character.yaw + (i / S.KF) * Math.PI * 2);
-  const cam = local.clone(); cam.position.x += room.offset[0]; cam.position.z += room.offset[1]; cam.near = 0.05; cam.far = 7; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+function renderView(gl, scene, room, cam) {
   const hidden = []; scene.traverse(o => { if (o.userData.hideInScan) { hidden.push(o); o.visible = false; } });
   const prevBg = scene.background; scene.background = new THREE.Color('#202020');
   gl.setRenderTarget(rt); gl.render(scene, cam); const rgb = grab(gl, true);
@@ -182,7 +194,22 @@ function renderKeyframe(gl, scene, room, i) {
   for (const [o, m] of swaps) { o.material.dispose(); o.material = m; }
   scene.background = prevBg; gl.setRenderTarget(null); hidden.forEach(o => (o.visible = true));
   const idMap = new Uint8Array(S.IMG_W * S.IMG_H); for (let p = 0; p < idMap.length; p++) idMap[p] = ids.data[p * 4];
-  return { rgb: rgb.canvas.toDataURL('image/jpeg', 0.85), depth: depthToURL(dep.data), idMap, idIndex };
+  const depthRaw = new Uint8Array(S.IMG_W * S.IMG_H); for (let p = 0; p < depthRaw.length; p++) depthRaw[p] = dep.data[p * 4];
+  return { rgb: rgb.canvas.toDataURL('image/jpeg', 0.85), depth: depthToURL(dep.data), idMap, idIndex, depthRaw };
+}
+function renderKeyframe(gl, scene, room, i) {
+  const local = S.makeCamera(charPos(room), room.character.yaw + (i / S.KF) * Math.PI * 2);
+  const cam = local.clone(); cam.position.x += room.offset[0]; cam.position.z += room.offset[1]; cam.near = 0.05; cam.far = 7; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  // depthRaw: 255 = near (0.1 m), 0 = far (4.5 m) or nothing; see S.DEPTH_RANGE. Pose: S.makeCamera(camPos, yaw) in room coords.
+  return { ...renderView(gl, scene, room, cam), yaw: room.character.yaw + (i / S.KF) * Math.PI * 2, camPos: [...charPos(room)] };
+}
+// Robot head camera (fresh RGB-D view for grasping / dropping). Returns the view plus a projector for room-coord points.
+function renderHead(gl, scene, room, robot, look) {
+  const cam = new THREE.PerspectiveCamera(42, S.IMG_W / S.IMG_H, 0.05, 7);
+  cam.position.set(room.offset[0] + robot.x, 1.45, room.offset[1] + robot.z); cam.lookAt(room.offset[0] + look[0], look[1], room.offset[1] + look[2]); cam.updateMatrixWorld();
+  const view = renderView(gl, scene, room, cam);
+  const project = (p) => { const v = new THREE.Vector3(room.offset[0] + p[0], p[1], room.offset[1] + p[2]).project(cam); return [(v.x + 1) / 2 * S.IMG_W, (1 - v.y) / 2 * S.IMG_H, v.z]; };
+  return { ...view, project };
 }
 function depthToURL(d) {
   const c = document.createElement('canvas'); c.width = S.IMG_W; c.height = S.IMG_H; const ctx = c.getContext('2d'); const im = ctx.createImageData(S.IMG_W, S.IMG_H);
@@ -196,19 +223,20 @@ function turbo(t) { t = Math.min(1, Math.max(0, t)); const r = 34.61 + t * (1172
 // ---------- navigation driver ----------
 function NavDriver() {
   const st = useRef(null);
-  useFrame((_, dt) => {
+  useFrame(({ gl, scene }, dt) => {
     const s0 = useStore.getState(); if (s0.stage !== 'nav') { st.current = null; return; }
     const room = ROOMS.find(r => r.id === s0.roomId); const scan = s0.scan; const robot = live.robot[room.id];
     if (!st.current) st.current = planAll(s0, room, robot);
     const P = st.current; P.t += dt;
     const ph = P.phases[P.k]; if (!ph) return;
+    if (ph.head && !ph.headDone) { ph.headDone = true; const h = renderHead(gl, scene, room, robot, ph.head.look); const d = ph.head.make(h, robot); s0.setNav({ phase: ph.name, leg: ph.leg, ...ph.pub, head: { rgb: h.rgb, depth: h.depth, idMap: h.idMap, ...d } }); }
     const prog = Math.min(1, P.t / ph.dur);
     if (ph.kind === 'drive' && ph.path) {
       const pts = ph.path.map(([x, z]) => [(x + 0.5) * S.CELL, (z + 0.5) * S.CELL]); const total = pts.length - 1; const f = prog * total; const i = Math.min(total - 1, Math.floor(f)); const u = f - i;
       if (total > 0) { const a = pts[i], b = pts[i + 1] || a; robot.x = a[0] + (b[0] - a[0]) * u; robot.z = a[1] + (b[1] - a[1]) * u; const want = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])); if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-6) robot.yaw += angDiff(robot.yaw, want) * Math.min(1, dt * 8); }
     }
     if (ph.kind === 'face' && ph.to) { const want = Math.atan2(-(ph.to[0] - robot.x), -(ph.to[2] - robot.z)); robot.yaw += angDiff(robot.yaw, want) * Math.min(1, dt * 6); }
-    if (live.carry) live.carryPos = [room.offset[0] + robot.x - Math.sin(robot.yaw) * 0.38, 0.78, room.offset[1] + robot.z - Math.cos(robot.yaw) * 0.38];
+    if (live.carry) { const ay = s0.nav?.phase === 'drop' && live.dropZ ? Math.min(1.25, live.dropZ) - 0.02 : 0.73; live.carryY = (live.carryY ?? ay) + (ay - (live.carryY ?? ay)) * Math.min(1, dt * 3); live.carryPos = [room.offset[0] + robot.x - Math.sin(robot.yaw) * 0.42, live.carryY, room.offset[1] + robot.z - Math.cos(robot.yaw) * 0.42]; }
     if (prog >= 1) {
       ph.onDone && ph.onDone(); P.k++; P.t = 0; const nx = P.phases[P.k];
       if (nx) s0.setNav({ phase: nx.name, leg: nx.leg, ...nx.pub });
@@ -237,19 +265,31 @@ function planAll(s, room, robot) {
   phases.push({ name: 'drive', leg: 'A', kind: 'drive', path: legA.a.path, dur: Math.max(1.5, legA.a.path.length * 0.09), pub: { path: legA.a.path, target: pA } });
   phases.push({ name: 'face', leg: 'A', kind: 'face', to: pA, dur: 0.6, pub: { path: legA.a.path, target: pA } });
   if (!picked) { phases.push({ name: 'grasp', leg: 'A', kind: 'wait', dur: 1.8, pub: { missing: true } }); phases.push(fin({ ok: false, type: s.useOldMap ? 'Stale map' : 'Retrieval failure', why: s.useOldMap ? 'The map still shows the object here, but the room changed after the scan. Nothing to pick up.' : 'The best-matching voxel was not on a real object (a mask bleed or a misplaced detection).' })); return { phases, k: 0, t: 0 }; }
-  phases.push({ name: 'grasp', leg: 'A', kind: 'wait', dur: 1.8, pub: { picked: picked.label }, onDone: () => { live.carry = { roomId: room.id, id: picked.id }; } });
+  const sd = seed[room.id] || 1;
+  phases.push({ name: 'grasp', leg: 'A', kind: 'wait', dur: 8, pub: { picked: picked.label },
+    head: { look: picked.pos, make: (h, rb) => { // AnyGrasp proposals -> LangSam mask filter -> S - theta^4/10
+      const idx = h.idIndex[picked.id]; const all = S.proposeGrasps(nowItems, picked, rb, sd).map(g => { const [u, v, z] = h.project(g.p); const px = Math.round(u), py = Math.round(v); const inMask = z < 1 && px >= 0 && py >= 0 && px < S.IMG_W && py < S.IMG_H && h.idMap[py * S.IMG_W + px] === idx; return { ...g, uv: [u, v], uvA: h.project(g.p.map((x, i) => x - 0.12 * g.a[i])).slice(0, 2), inMask }; });
+      const kept = all.filter(g => g.inMask); const best = kept.length ? kept.reduce((a, b) => (b.final > a.final ? b : a)) : null;
+      live.grasp = best ? { p: best.p, a: best.a } : null;
+      return { kind: 'grasp', query: chip.a, maskId: idx, grasps: all, best: best && all.indexOf(best), way: best ? S.approachPath(best).map(q => h.project(q).slice(0, 2)) : null }; } },
+    onDone: () => { live.carry = { roomId: room.id, id: picked.id }; live.grasp = null; } });
   const startC = legA.a.path[legA.a.path.length - 1]; const reachC = S.reachable(infl, startC); const legC = legPlan(infl, raw, reachC, startC, pC);
   phases.push(...legPhases('C', legC, pC));
   if (!legC.a.path) { phases.push(fin({ ok: false, type: 'Navigation failure', why: 'Holding the object, but no path to the drop target.' })); return { phases, k: 0, t: 0 }; }
   phases.push({ name: 'drive', leg: 'C', kind: 'drive', path: legC.a.path, dur: Math.max(1.5, legC.a.path.length * 0.09), pub: { path: legC.a.path, target: pC } });
   phases.push({ name: 'face', leg: 'C', kind: 'face', to: pC, dur: 0.6, pub: { path: legC.a.path, target: pC } });
-  phases.push({ name: 'drop', leg: 'C', kind: 'wait', dur: 1.0, pub: {}, onDone: () => { const it = picked; it.pos = [pC[0], pC[1] + it.size[1] / 2 + 0.02, pC[2]]; live.carry = null; } });
+  const cPool = nowItems.filter(i => i.label === chip.c); const cItem = S.nearestItem(cPool.length ? cPool : nowItems.filter(i => i.kind === 'furniture' || i.container), pC, false).item; // LangSam stand-in for C
+  phases.push({ name: 'drop', leg: 'C', kind: 'wait', dur: 5.5, pub: {},
+    head: { look: cItem ? [cItem.pos[0], cItem.top ?? cItem.pos[1], cItem.pos[2]] : pC, make: (h, rb) => {
+      if (!cItem) return { kind: 'drop', query: chip.c, none: true };
+      const dp = S.dropPoint(cItem, rb, sd); live.dropZ = dp.zmax; return { kind: 'drop', query: chip.c, maskId: h.idIndex[cItem.id], ...dp, P: dp.P.filter((_, k) => k % 2 === 0) }; } },
+    onDone: () => { const it = picked; it.pos = [pC[0], pC[1] + it.size[1] / 2 + 0.02, pC[2]]; live.carry = null; live.dropZ = null; } });
   const right = want && picked.id === want.id;
   phases.push(fin(right ? { ok: true, type: 'Success', why: `Picked the ${picked.label} you meant and dropped it at the ${chip.c}.` } : { ok: false, type: 'Retrieval failure', why: `It fetched a ${picked.label}${picked.label === chip.a ? ', but not the one you meant' : ` instead of the ${chip.a}`}. In the paper, wrong retrieval was the most common failure (9.3%).` }));
   return { phases, k: 0, t: 0 };
 }
 function legPlan(infl, raw, reach, start, p) {
-  const ss = S.standingSpot(infl, raw, p, reach); const a = ss.best ? S.astar(infl, start, ss.best) : { path: null, order: [] };
+  const ss = S.standingSpot(infl, raw, p, reach); const a = ss.best ? S.astar(infl, start, ss.best, raw) : { path: null, order: [] };
   return { ss, a };
 }
 

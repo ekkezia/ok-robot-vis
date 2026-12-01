@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { ROOMS, ROOM_W, ROOM_D } from './data/rooms.js';
-import { DIALOGUE, CUSTOM_ROOM } from './data/dialogue.js';
+import { ROOMS, DIALOGUE, ROOM_W, ROOM_D } from './data/rooms.js';
 import * as S from './sim/sim.js';
 
 export const STAGES = [
@@ -61,6 +60,9 @@ export const useStore = create((set, get) => ({
   mapFull: false, sheet: 'half', sidebarOpen: true,
   build: null, // { roomId, placing, rot, selected, from }
   portraits: {},
+  viewFrame: 0, viewCrop: null, // what the server panels currently show (read by overlay card readouts)
+  concept: null, // id from src/concepts/index.js, shown as an overlay
+  openConcept: (id) => set({ concept: id }), closeConcept: () => set({ concept: null }),
 
   enterRoom: (roomId) => { set({ roomId, stage: 'enter', chip: null, retrieval: null, nav: null, result: null, build: null }); const r = roomById(roomId); live.yaw = r.character.yaw; live.pitch = -0.15; },
   toOverview: () => set({ stage: 'overview', roomId: null, nav: null, chip: null, retrieval: null, result: null, mapFull: false, build: null }),
@@ -122,9 +124,9 @@ export const useStore = create((set, get) => ({
     const used = new Set(ROOMS.map(r => r.offset.join(','))); const slot = SLOTS.find(s => !used.has(s.join(','))); if (!slot) return;
     const n = ROOMS.filter(r => r.custom).length + 1; const pal = PALETTE[(n - 1) % PALETTE.length]; const id = `custom${n}`;
     ROOMS.push({ id, custom: true, name: `Test room ${n}`, offset: slot, floor: pal.floor, wall: pal.wall, floorKind: 'planks', wallKind: 'plain',
-      profile: CUSTOM_ROOM.person.profile,
-      character: { name: CUSTOM_ROOM.person.name, persona: CUSTOM_ROOM.person.persona, color: '#7c5cd6', pos: [4.2, 3.1], yaw: Math.PI / 4 }, dock: [0.5, 3.5], furniture: [], objects: [], extras: [], chips: [] });
-    DIALOGUE[id] = { ...CUSTOM_ROOM.lines };
+      profile: { job: 'Robot tester', doing: 'Designing a room to test the robot', why: 'Build your own layout and see whether OK-Robot still finds things it was never tuned for.', stats: [['Curiosity', 90], ['Tidiness', 50], ['Time', 60]] },
+      character: { name: 'You', persona: 'Testing how OK-Robot generalizes', color: '#7c5cd6', pos: [4.2, 3.1], yaw: Math.PI / 4 }, dock: [0.5, 3.5], furniture: [], objects: [], extras: [], chips: [] });
+    DIALOGUE[id] = { hi: 'An empty test room. Add furniture and objects with [[build|Build]] in my card at the bottom left, then tap the [[rec|red record button]] on the phone to record it.', cmd: 'Tap the [[mic|mic]] and tell the robot what to move, or pick a suggestion.' };
     set({ clutter: { ...get().clutter, [id]: 0 }, seed: { ...get().seed, [id]: 1 }, roomsVer: get().roomsVer + 1, build: { ...get().build, roomId: id, selected: null, placing: null } });
   },
   setRoomStyle: (patch) => { const r = roomById(get().build.roomId); Object.assign(r, patch); set({ roomsVer: get().roomsVer + 1 }); },

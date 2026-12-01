@@ -1,7 +1,5 @@
 // Room definitions. Units: metres. Room-local coords: x in [0,W], z in [0,D], y up.
 // Labels follow ScanNet200-style class names (verify exact strings against the official list).
-import { PEOPLE } from './dialogue.js';
-
 export const ROOM_W = 5, ROOM_D = 4, WALL_H = 2.4;
 
 const F = (label, w, h, d, x, z, color, extra = {}) => ({ label, size: [w, h, d], pos: [x, z], color, ...extra });
@@ -9,8 +7,8 @@ const O = (label, w, h, d, color, home, shape = 'box') => ({ label, size: [w, h,
 
 export const ROOMS = [
   {
-    id: 'kitchen', profile: PEOPLE.kitchen.profile, name: 'Kitchen', offset: [0, 0], floor: '#d9c7a3', wall: '#f3e3b8',
-    character: { name: PEOPLE.kitchen.name, persona: PEOPLE.kitchen.persona, color: '#e0664f', pos: [2.4, 2.3], yaw: 0 },
+    id: 'kitchen', profile: { job: 'Home cook & caterer', doing: 'Prepping a dinner order for 12', why: 'Mid-recipe, the counter fills up fast. She needs things moved to the sink without stopping to tidy.', stats: [['Time', 25], ['Tidiness', 30], ['Energy', 60]] }, name: 'Kitchen', offset: [0, 0], floor: '#d9c7a3', wall: '#f3e3b8',
+    character: { name: 'Rosa', persona: 'Home cook, always mid-recipe', color: '#e0664f', pos: [2.4, 2.3], yaw: 0 },
     dock: [0.5, 3.5],
     furniture: [
       F('kitchen counter', 2.6, 0.9, 0.6, 1.5, 0.35, '#c9b79a', { surface: true }),
@@ -39,8 +37,8 @@ export const ROOMS = [
     ],
   },
   {
-    id: 'living', profile: PEOPLE.living.profile, name: 'Living room', offset: [5.4, 0], floor: '#b9c9a6', wall: '#dfe8d0',
-    character: { name: PEOPLE.living.name, persona: PEOPLE.living.persona, color: '#4f7fd9', pos: [2.4, 2.1], yaw: 0 },
+    id: 'living', profile: { job: 'Retired teacher', doing: 'Reading in the armchair', why: 'Bending down to pick things up is hard on his back. The robot fetches and tidies for him.', stats: [['Mobility', 35], ['Tidiness', 55], ['Comfort', 75]] }, name: 'Living room', offset: [5.4, 0], floor: '#b9c9a6', wall: '#dfe8d0',
+    character: { name: 'Joe', persona: 'Retiree; the living room doubles as his study corner', color: '#4f7fd9', pos: [2.4, 2.1], yaw: 0 },
     dock: [4.5, 3.5],
     furniture: [
       F('couch', 2.0, 0.8, 0.85, 2.3, 0.5, '#6f86b8', { surface: true }),
@@ -66,8 +64,8 @@ export const ROOMS = [
     ],
   },
   {
-    id: 'bedroom', profile: PEOPLE.bedroom.profile, name: 'Bedroom', offset: [0, 4.4], floor: '#c7b3d1', wall: '#eadcf0',
-    character: { name: PEOPLE.bedroom.name, persona: PEOPLE.bedroom.persona, color: '#3fa37a', pos: [3.3, 1.9], yaw: 0 },
+    id: 'bedroom', profile: { job: 'Robotics grad student', doing: 'Cramming for a quiz', why: 'No time to tidy before his roommate gets home. Clothes pile up on every surface.', stats: [['Time', 15], ['Tidiness', 20], ['Energy', 30]] }, name: 'Bedroom', offset: [0, 4.4], floor: '#c7b3d1', wall: '#eadcf0',
+    character: { name: 'Theo', persona: 'Grad student; tight room, clothes everywhere', color: '#3fa37a', pos: [3.3, 1.9], yaw: 0 },
     dock: [4.5, 3.5],
     furniture: [
       F('bed', 1.5, 0.55, 2.0, 1.0, 1.1, '#7b8fd0', { surface: true }),
@@ -93,8 +91,8 @@ export const ROOMS = [
     ],
   },
   {
-    id: 'office', profile: PEOPLE.office.profile, name: 'Home office', offset: [5.4, 4.4], floor: '#a9c0cc', wall: '#d6e4ec',
-    character: { name: PEOPLE.office.name, persona: PEOPLE.office.persona, color: '#d9a13f', pos: [2.2, 2.4], yaw: 0 },
+    id: 'office', profile: { job: 'Freelance designer', doing: 'On a client video call', why: 'She cannot leave the call to clear cups and books off her desk.', stats: [['Focus', 40], ['Tidiness', 45], ['Time', 30]] }, name: 'Home office', offset: [5.4, 4.4], floor: '#a9c0cc', wall: '#d6e4ec',
+    character: { name: 'Ada', persona: 'Freelance designer', color: '#d9a13f', pos: [2.2, 2.4], yaw: 0 },
     dock: [0.5, 3.5],
     furniture: [
       F('desk', 1.6, 0.75, 0.75, 2.4, 0.45, '#b48a60', { surface: true }),
@@ -128,4 +126,17 @@ export const EXTRA_DEFS = {
   book: [0.16, 0.04, 0.23, '#5a3f8f', 'box'], remote: [0.05, 0.03, 0.17, '#333333', 'box'], blanket: [0.5, 0.08, 0.4, '#8a5ab0', 'box'],
   clothes: [0.45, 0.08, 0.35, '#5a8fd6', 'box'], shoe: [0.12, 0.1, 0.28, '#7a4a2a', 'box'], towel: [0.4, 0.05, 0.3, '#f0e6d0', 'box'],
   paper: [0.21, 0.01, 0.3, '#ffffff', 'box'], headphones: [0.18, 0.08, 0.18, '#444444', 'box'],
+};
+
+// [[kind|text]] marks a button name; the chat bubble colours it like the on-screen button.
+export const DIALOGUE = {
+  kitchen: { hi: "Hi, I'm Rosa. I'm catering dinner for twelve tonight and my counter is already buried. I'd love the robot to clear things to the sink while I cook, but first it has to see this kitchen. Tap the [[rec|red record button]] on my phone and I'll turn around slowly.", cmd: 'The robot is ready and listening. Tap the [[mic|mic]] and tell it what to move, or pick a suggestion.' },
+  living: { hi: "Joe here. My back doesn't like bending down anymore, and things always end up on the floor in this room. Let's show the robot around. Tap the [[rec|red record button]] on my phone and I'll do a slow turn.", cmd: 'Right, it is listening. Tap the [[mic|mic]] and tell it what to fetch, or pick a suggestion.' },
+  bedroom: { hi: "I'm Theo. Quiz tomorrow, roommate home in an hour, clothes on every surface. If the robot learns this room it could save me. Tap the [[rec|red record button]] on my phone and I'll record it.", cmd: 'OK robot, help me out. Tap the [[mic|mic]] and say what to move, or pick a suggestion.' },
+  office: { hi: "I'm Ada. I'm about to jump on a client call and can't leave my desk, but cups and books keep piling up around me. If the robot learns this room, it can tidy while I work. Tap the [[rec|red record button]] on my phone to record the office.", cmd: 'Call starts soon. Tap the [[mic|mic]] and tell the robot what to clear, or pick a suggestion.' },
+};
+export const SHARED_LINES = {
+  scan: "Recording a 3D video now. I'll turn slowly so every corner gets captured.",
+  saved: "Done. The 3D video is ready right away, with no processing wait. Tap [[upload|Export & upload]] to send it to the robot's computer.",
+  uploading: "Uploading to the robot's computer…",
 };

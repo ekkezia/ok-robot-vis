@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import Scene from './Scene.jsx';
 import { useStore, live } from './store.js';
-import { Stepper, Explainer, Chat, StalePrompt, Phone, ServerView, Minimap, CommandBar, NavCard, Result, Intro, Anchors, Profile, BuildPanel, BuildToolbar, PovBadge, PovTransition, RobotHUD } from './UI.jsx';
+import { Stepper, Explainer, Chat, StalePrompt, Phone, ServerView, Minimap, CommandBar, NavCard, Result, Intro, Anchors, Profile, BuildPanel, BuildToolbar, PovBadge, PovTransition, RobotHUD, ConceptOverlay, GraspScene } from './UI.jsx';
 
 const FP = ['enter', 'command', 'result'];
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -53,6 +53,7 @@ export default function App() {
         <Phone />
         <Profile />
         <div className="bottom"><NavCard /><Chat /><CommandBar /><Result /></div>
+        <GraspScene />
         <BuildToolbar />
         <BuildPanel />
         <ServerView />
@@ -60,6 +61,7 @@ export default function App() {
         <PovTransition />
       </div>
       <Explainer />
+      <ConceptOverlay />
     </div>
   );
 }

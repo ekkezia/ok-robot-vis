@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { CONCEPTS } from './concepts/index.js';
+import { OverlayCards } from './OverlayCards.jsx';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { ROOMS } from './data/rooms.js';
-import { DIALOGUE, SHARED_LINES, ROBOT_LINES } from './data/dialogue.js';
+import { ROOMS, DIALOGUE, SHARED_LINES } from './data/rooms.js';
 import { EXPLAIN } from './data/explainer.js';
 import { useStore, STAGES, SERVER_STEPS, live, getItems, chipsFor, charPos, roomById } from './store.js';
 import { CATALOG, CATS } from './data/catalog.js';
@@ -36,7 +37,9 @@ export function Explainer() {
       <div className="inner">
         <p className="kicker">How it works</p>
         <h2>{e.title}</h2>
-        {e.body.map((p, i) => <p key={i}>{p}</p>)}
+        <OverlayCards />
+        {e.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
+        {e.concepts?.length > 0 && <div className="deeper"><b>Go deeper</b>{e.concepts.filter(id => CONCEPTS[id]).map(id => <button key={id} onClick={() => s.openConcept(id)} title={CONCEPTS[id].short}>{CONCEPTS[id].title}</button>)}</div>}
         {e.facts && <dl>{e.facts.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
         {s.stage === 'server' && <ServerLegend />}
         <p className="src">Source: Liu et al., OK-Robot (NYU, AI at Meta, 2024). Perception here is simulated with ground truth plus noise.</p>
@@ -48,23 +51,26 @@ function ServerLegend() { const scan = useStore(s => s.scan); if (!scan) return 
 
 // Render [[kind|text]] as a coloured button reference that matches the on-screen button.
 export function Rich({ text }) {
-  const parts = String(text).split(/(\[\[[a-z]+\|[^\]]+\]\])/g);
-  return <>{parts.map((p, i) => { const m = p.match(/^\[\[([a-z]+)\|([^\]]+)\]\]$/); return m ? <span key={i} className={'btnref ref-' + m[1]}>{m[2]}</span> : <span key={i}>{p}</span>; })}</>;
+  const parts = String(text).split(/(\[\[[a-z]+(?::[a-z0-9_-]+)?\|[^\]]+\]\])/g);
+  const open = useStore(s => s.openConcept);
+  return <>{parts.map((p, i) => { const m = p.match(/^\[\[([a-z]+(?::[a-z0-9_-]+)?)\|([^\]]+)\]\]$/); if (!m) return <span key={i}>{p}</span>;
+    if (m[1].startsWith('concept:')) { const id = m[1].slice(8); return CONCEPTS[id] ? <button key={i} className="conceptlink" onClick={() => open(id)} title={CONCEPTS[id].short}>{m[2]}</button> : <span key={i}>{m[2]}</span>; }
+    return <span key={i} className={'btnref ref-' + m[1]}>{m[2]}</span>; })}</>;
 }
 
 export function Chat() {
   const s = useStore(); if (!s.roomId || s.stage === 'server' || s.stage === 'overview') return null;
   const r = room(s.roomId); const d = DIALOGUE[r.id]; let line = d.hi;
   if (s.stage === 'scan') line = SHARED_LINES.scan; if (s.stage === 'upload') line = s.uploading ? SHARED_LINES.uploading : SHARED_LINES.saved;
-  if (s.stage === 'command') line = s.listening ? SHARED_LINES.listening : s.chip ? SHARED_LINES.confirmA(s.chip.a) : d.cmd;
+  if (s.stage === 'command') line = s.listening ? 'Listening…' : s.chip ? `The robot thinks A is the highlighted ${s.chip.a}. If that's right, tap [[send|Send to robot]].` : d.cmd;
   if (s.stage === 'nav') line = navLine(s.nav, s.chip);
-  if (s.stage === 'result') line = s.result?.ok ? SHARED_LINES.resultOk : SHARED_LINES.resultFail;
+  if (s.stage === 'result') line = s.result?.ok ? 'It did it!' : 'Hmm, that did not go to plan.';
   const speaker = s.stage === 'nav' ? 'Robot' : r.character.name;
   return <div className="chat"><b style={{ color: s.stage === 'nav' ? '#0e7490' : r.character.color }}>{speaker}</b><span><Rich text={line} /></span></div>;
 }
 function navLine(nav, chip) {
   if (!nav || !chip) return '…'; const obj = nav.leg === 'C' ? chip.c : chip.a;
-  const f = ROBOT_LINES[nav.phase]; return f ? f({ obj, missing: nav.missing, picked: nav.picked, c: chip.c }) : '…';
+  return { retrieve: `Looking up "${obj}" in my voxel memory.`, stand: 'Choosing where to stand.', astar: 'Planning a path with A*.', drive: 'Driving.', face: 'Turning to face it.', grasp: nav.missing ? 'Nothing here to grab…' : `Taking a fresh look at the ${nav.picked}, then grasping.`, drop: `Working out how high to drop it on the ${chip.c}.`, done: 'Done.' }[nav.phase] || '…';
 }
 
 export function RoomPanel() {
@@ -104,7 +110,7 @@ export function Phone() {
   return (
     <div className={'phonewrap' + (lowered ? ' lowered' : '')}>
       <div className="hand" />
-      <div className="phone r3d">
+      <div className="phone r3d" data-anchor="phone phone-depth phone-caption">
         <div className="notch" />
         <div className="app">
           <div className="r3d-top">{rec ? <span className="rtime"><i />00:0{secs}</span> : lib ? <b>3D video · just now</b> : <b>Record3D</b>}<span>LiDAR depth</span></div>
@@ -163,6 +169,7 @@ function useTicker(n, ms, on = true) { const [i, setI] = useState(0); useEffect(
 function FramePanel({ mode }) {
   const scan = useStore(s => s.scan); const [auto, setAuto] = useState(true); const [i, setI] = useTicker(S.KF, 900, auto);
   const cv = useRef(); const f = scan.frames[i]; const img = scan.images[i];
+  useEffect(() => { useStore.setState({ viewFrame: i }); }, [i]);
   useEffect(() => {
     const c = cv.current; if (!c || !img) return; const ctx = c.getContext('2d'); const im = new Image();
     im.onload = () => {
@@ -179,7 +186,7 @@ function FramePanel({ mode }) {
   }, [i, mode, scan]);
   const swapped = f.detections.filter(d => { const it = scan.items.find(x => x.id === d.trueId); return it && it.label !== d.label; });
   return (
-    <div className="framepanel">
+    <div className="framepanel" data-anchor="box label swaps mask">
       <div className="main"><canvas ref={cv} width={S.IMG_W} height={S.IMG_H} /><div className="frameinfo"><b>{f.id}</b> · {f.detections.length} {mode === 'detect' ? 'boxes' : 'masks'}{swapped.length > 0 && <em> · {swapped.length} label swap{swapped.length > 1 ? 's' : ''}</em>}<button onClick={() => setAuto(!auto)}>{auto ? 'Pause' : 'Play'}</button></div></div>
       <div className="strip">{scan.images.map((im, j) => <button key={j} className={j === i ? 'on' : ''} onClick={() => { setAuto(false); setI(j); }}><img src={im.rgb} alt={`keyframe ${j}`} /></button>)}</div>
     </div>
@@ -191,8 +198,9 @@ function EmbedPanel() {
   const scan = useStore(s => s.scan);
   const crops = useMemo(() => { const best = {}; scan.frames.forEach((f, fi) => f.detections.forEach(d => { if (!best[d.trueId] || best[d.trueId].d.score < d.score) best[d.trueId] = { d, fi }; })); return Object.values(best).sort((a, b) => b.d.score - a.d.score).slice(0, 12); }, [scan]);
   const [hi, setHi] = useTicker(crops.length, 1300);
+  useEffect(() => { useStore.setState({ viewCrop: crops[hi] || null }); }, [hi, crops]);
   return (
-    <div className="embed">
+    <div className="embed" data-anchor="crop">
       <div className="crops">{crops.map((c, j) => <Crop key={c.d.id} c={c} img={scan.images[c.fi]} on={j === hi} onClick={() => setHi(j)} />)}</div>
       <div className="clip"><div className="box">CLIP image encoder</div>
         {crops[hi] && <div className="vec"><b>{crops[hi].d.label}</b><Bars v={S.embed(crops[hi].d.label)} col={S.labelColor(crops[hi].d.label)} />
@@ -212,7 +220,7 @@ function Bars({ v, col }) { return <div className="bars">{v.map((x, i) => <i key
 function VoxelPanel() {
   const scan = useStore(s => s.scan); const [colorBy, setColorBy] = useState('label');
   return (
-    <div className="voxelpanel">
+    <div className="voxelpanel" data-anchor="voxel confidence">
       <Canvas camera={{ position: [6, 5, 6], fov: 45 }} dpr={[1, 2]}>
         <color attach="background" args={['#0b1220']} /><ambientLight intensity={0.8} /><directionalLight position={[4, 8, 3]} intensity={1.2} />
         <Voxels voxels={scan.voxels} colorBy={colorBy} />
@@ -238,7 +246,7 @@ function ObstaclePanel() {
     for (let z = 0; z < S.GD; z++) for (let x = 0; x < S.GW; x++) { const i = z * S.GW + x; if (scan.raw[i]) ctx.fillStyle = '#e2e8f0'; else if (show && scan.infl[i]) ctx.fillStyle = '#f59e0b66'; else continue; ctx.fillRect(x * k, z * k, k - 0.5, k - 0.5); }
     ctx.strokeStyle = '#1e3a5f'; for (let x = 0; x <= S.GW; x += 10) { ctx.beginPath(); ctx.moveTo(x * k, 0); ctx.lineTo(x * k, c.height); ctx.stroke(); } for (let z = 0; z <= S.GD; z += 10) { ctx.beginPath(); ctx.moveTo(0, z * k); ctx.lineTo(c.width, z * k); ctx.stroke(); }
   }, [scan, show]);
-  return <div className="obstacle"><canvas ref={cv} width={S.GW * 10} height={S.GD * 10} /><div className="vtools"><span className="key"><i style={{ background: '#e2e8f0' }} />Obstacle</span><span className="key"><i style={{ background: '#f59e0b' }} />20 cm margin</span><button className={show ? 'on' : ''} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'} inflation</button><small>1 square = 1 m</small></div></div>;
+  return <div className="obstacle" data-anchor="margin"><canvas ref={cv} width={S.GW * 10} height={S.GD * 10} /><div className="vtools"><span className="key"><i style={{ background: '#e2e8f0' }} />Obstacle</span><span className="key"><i style={{ background: '#f59e0b' }} />20 cm margin</span><button className={show ? 'on' : ''} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'} inflation</button><small>1 square = 1 m</small></div></div>;
 }
 
 // ---------------- minimap ----------------
@@ -250,7 +258,7 @@ export function Minimap() {
   }, [show, layers]);
   if (!show) return null;
   return (
-    <div className={'minimap' + (full ? ' full' : '')}>
+    <div className={'minimap' + (full ? ' full' : '')} data-anchor="minimap pinA pinC stand">
       <canvas ref={cv} width={S.GW * (full ? 12 : 4)} height={S.GD * (full ? 12 : 4)} onClick={() => !full && s.setMapFull(true)} />
       {full && <div className="maptools"><b>Robot's map</b>{Object.keys(layers).map(k => <label key={k}><input type="checkbox" checked={layers[k]} onChange={() => setLayers({ ...layers, [k]: !layers[k] })} />{{ heat: 'CLIP match', stand: 'Standing score', astar: 'A* search' }[k]}</label>)}<Candidates /><button className="ghost" onClick={() => s.setMapFull(false)}>Close</button></div>}
       {!full && <button className="expand" onClick={() => s.setMapFull(true)} aria-label="Full-screen map">⤢</button>}
@@ -290,7 +298,7 @@ export function CommandBar() {
       {s.useOldMap && <p className="warn">Using the old map from before the room changed.</p>}
       <Voice />
       <p className="or">Or tap a suggestion:</p>
-      <div className="chips">{chips.length === 0 && <span className="muted">No movable objects yet. Add some in Build mode.</span>}{chips.map((c, i) => <button key={i} className={'chip' + (s.chip === c ? ' on' : '')} onClick={() => { s.pickChip(c); useStore.setState({ transcript: '' }); }}>Move the <b style={{ color: A_COL }}>{c.a}</b> from the <b style={{ color: B_COL }}>{c.b}</b> to the <b style={{ color: C_COL }}>{c.c}</b></button>)}</div>
+      <div className="chips" data-anchor="chip">{chips.length === 0 && <span className="muted">No movable objects yet. Add some in Build mode.</span>}{chips.map((c, i) => <button key={i} className={'chip' + (s.chip === c ? ' on' : '')} onClick={() => { s.pickChip(c); useStore.setState({ transcript: '' }); }}>Move the <b style={{ color: A_COL }}>{c.a}</b> from the <b style={{ color: B_COL }}>{c.b}</b> to the <b style={{ color: C_COL }}>{c.c}</b></button>)}</div>
       <button className="primary go" disabled={!s.chip} onClick={s.go}>Send to robot</button>
     </div>
   );
@@ -353,13 +361,90 @@ function Voice() {
 
 export function NavCard() {
   const s = useStore(); if (s.stage !== 'nav' || !s.nav) return null;
-  if (s.nav.phase === 'grasp') return <div className="navcard"><b>{s.nav.missing ? 'Nothing to grasp' : 'Grasp skipped in this version'}</b><span>{s.nav.missing ? 'The map says the object is here, but it is not.' : 'In the paper: AnyGrasp proposes grasps from one RGB-D view, LangSam keeps those on the right object.'}</span></div>;
+  if (s.nav.phase === 'grasp' && s.nav.missing) return <div className="navcard"><b>Nothing to grasp</b><span>The map says the object is here, but it is not.</span></div>;
   return null;
+}
+
+// ---------------- grasp & drop scene (fresh head-camera view) ----------------
+export function GraspScene() {
+  const s = useStore(); if (s.stage !== 'nav' || !s.nav?.head || !['grasp', 'drop'].includes(s.nav.phase)) return null;
+  return <GraspPanel nav={s.nav} t={s.navProg || 0} chip={s.chip} />;
+}
+const GRASP_BEATS = [
+  [0, 'look', 'Fresh view', 'The head camera takes one new RGB-D image. The 5 cm map only got the robot here; grasping uses this view.'],
+  [0.15, 'propose', 'AnyGrasp proposes', 'Every collision-free parallel-jaw grasp in view, each with a score S. It is geometry only: it does not know what you asked for.'],
+  [0.33, 'mask', 'LangSam filters', 'LangSam turns the word into a mask. Each grasp point is projected into the image and kept only if it lands on the mask.'],
+  [0.5, 'pick', 'Pick the best', 'Score = S − θ⁴/10, where θ is the angle between the grasp normal and the floor normal. Flat, horizontal grasps survive small calibration errors.'],
+  [0.62, 'approach', 'Approach', 'Waypoints p − 0.2a, p − 0.08a, p − 0.04a, p: slower near the object so light things are not knocked over. Then close, lift and tuck.'],
+];
+const DROP_BEATS = [
+  [0, 'mask', 'Find the target', 'A fresh view again. LangSam masks the drop target; its points are moved into the robot frame: x forward, z up, floor at z = 0.'],
+  [0.3, 'strip', 'Drop height', 'x_m, y_m are medians (robust to stray points). Look at the near half (0 ≤ x ≤ x_m) in a 20 cm strip around y_m; add 0.2 m above its highest point.'],
+  [0.6, 'raise', 'Raise the arm', 'Lift the object to z_max and reach over the target.'],
+  [0.85, 'release', 'Release', 'Open the gripper and let go. Nothing checks whether it landed: the state machine just moves on.'],
+];
+function GraspPanel({ nav, t, chip }) {
+  const h = nav.head; const isDrop = h.kind === 'drop'; const beats = isDrop ? DROP_BEATS : GRASP_BEATS;
+  let bi = 0; beats.forEach(([at], i) => { if (t >= at) bi = i; }); const beat = beats[bi][1];
+  const cv = useRef(); const img = useRef(null); const [ready, setReady] = useState(false);
+  useEffect(() => { const im = new Image(); im.onload = () => { img.current = im; setReady(r => !r); }; im.src = h.rgb; }, [h.rgb]);
+  useEffect(() => {
+    const c = cv.current, im = img.current; if (!c || !im) return; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const W = S.IMG_W, H = S.IMG_H;
+    const showMask = (isDrop) || ['mask', 'pick', 'approach'].includes(beat);
+    if (showMask && h.maskId) { const d = x.getImageData(0, 0, W, H); const col = isDrop ? [155, 93, 229] : [79, 209, 197]; for (let p = 0; p < W * H; p++) if (h.idMap[p] === h.maskId) { for (let k = 0; k < 3; k++) d.data[p * 4 + k] = d.data[p * 4 + k] * 0.45 + col[k] * 0.55; } x.putImageData(d, 0, 0); }
+    if (!isDrop && beat !== 'look') {
+      h.grasps.forEach((g, i) => {
+        const off = ['mask', 'pick', 'approach'].includes(beat) && !g.inMask; const isBest = i === h.best && (beat === 'pick' || beat === 'approach');
+        if (beat === 'approach' && !isBest) return;
+        const [u, v] = g.uv, [ua, va] = g.uvA; const ang = Math.atan2(v - va, u - ua);
+        x.save(); x.translate(u, v); x.rotate(ang); x.scale(1.4, 1.4); x.globalAlpha = off ? 0.25 : 1; x.strokeStyle = isBest ? '#ffffff' : off ? '#9aa7b4' : `hsl(${20 + g.S * 100},90%,60%)`; x.lineWidth = isBest ? 2 : 1.2;
+        x.beginPath(); x.moveTo(-14, 0); x.lineTo(-6, 0); x.moveTo(-6, -6); x.lineTo(-6, 6); x.moveTo(-6, -6); x.lineTo(2, -6); x.moveTo(-6, 6); x.lineTo(2, 6); x.stroke(); x.restore();
+      });
+      if (beat === 'approach' && h.way) { x.fillStyle = '#ff7b5c'; h.way.forEach(([u, v], i) => { x.beginPath(); x.arc(u, v, i === 3 ? 4 : 2.6, 0, 7); x.fill(); }); }
+    }
+  }, [ready, beat, h]);
+  const best = !isDrop && h.best != null ? h.grasps[h.best] : null; const kept = !isDrop ? h.grasps.filter(g => g.inMask).length : 0;
+  const deg = (r) => Math.round(r * 180 / Math.PI);
+  return (
+    <div className="grasppanel" data-anchor={isDrop ? 'pinC' : 'object'}>
+      <header><span>{isDrop ? 'Drop' : 'Grasp'} · head camera</span><b>{beats[bi][2]}</b></header>
+      <div className="gp-view"><canvas ref={cv} width={S.IMG_W} height={S.IMG_H} />
+        <i className="gp-q">{isDrop ? 'LangSam: ' : beat === 'look' || beat === 'propose' ? '' : 'LangSam: '}{(isDrop || !['look', 'propose'].includes(beat)) && <em className={isDrop ? 'ref-C' : 'ref-A'}>"{h.query}"</em>}</i></div>
+      <ol className="gp-steps">{beats.map(([, id, name], i) => <li key={id} className={i < bi ? 'done' : i === bi ? 'on' : ''}>{name}</li>)}</ol>
+      <p>{beats[bi][3]}</p>
+      {!isDrop && <div className="gp-read">
+        {beat !== 'look' && <span>{h.grasps.length} grasps proposed</span>}
+        {['mask', 'pick', 'approach'].includes(beat) && <span>{kept} on the mask</span>}
+        {best && (beat === 'pick' || beat === 'approach') && <span className="mono">S = {best.S.toFixed(2)} · θ = {deg(best.theta)}° · score = {best.final.toFixed(2)}</span>}
+        {kept === 0 && ['pick', 'approach'].includes(beat) && <span>No grasp on the mask: the robot would give up here.</span>}
+      </div>}
+      {isDrop && !h.none && beat !== 'mask' && <DropStrip h={h} />}
+      {isDrop && !h.none && <div className="gp-read"><span className="mono">x_m = {h.xm.toFixed(2)} m · y_m = {h.ym.toFixed(2)} m</span>{beat !== 'mask' && <span className="mono">z_max = 0.2 + {(h.zmax - 0.2).toFixed(2)} = {h.zmax.toFixed(2)} m</span>}</div>}
+    </div>
+  );
+}
+function DropStrip({ h }) {
+  const xs = h.P.map(p => p[0]), ys = h.P.map(p => p[1]); const x0 = Math.min(0, ...xs) - 0.05, x1 = Math.max(...xs) + 0.05, y0 = Math.min(...ys) - 0.05, y1 = Math.max(...ys) + 0.05;
+  const W = 150, H = 96, sx = (y) => 8 + (1 - (y - y0) / (y1 - y0)) * (W - 16), sy = (x) => H - 8 - ((x - x0) / (x1 - x0)) * (H - 16);
+  const zs = h.P.map(p => p[2]); const z1 = Math.max(h.zmax, ...zs) + 0.05; const W2 = 120, sz = (z) => H - 8 - (z / z1) * (H - 16), sxx = (x) => 8 + ((x - x0) / (x1 - x0)) * (W2 - 16);
+  const inS = (p) => p[0] >= 0 && p[0] <= h.xm && Math.abs(p[1] - h.ym) < 0.1;
+  return (
+    <div className="gp-strip">
+      <svg viewBox={`0 0 ${W} ${H}`}><rect x={sx(h.ym + 0.1)} y={sy(h.xm)} width={sx(h.ym - 0.1) - sx(h.ym + 0.1)} height={sy(Math.max(0, x0)) - sy(h.xm)} fill="#9b5de5" fillOpacity=".22" />
+        {h.P.map((p, i) => <circle key={i} cx={sx(p[1])} cy={sy(p[0])} r="1.6" fill={inS(p) ? '#c9a7ff' : '#5d6b78'} />)}
+        <line x1={sx(h.ym)} x2={sx(h.ym)} y1="4" y2={H - 4} stroke="#9b5de5" strokeDasharray="3 2" /><line x1="4" x2={W - 4} y1={sy(h.xm)} y2={sy(h.xm)} stroke="#9b5de5" strokeDasharray="3 2" />
+        <circle cx={W / 2} cy={sy(0)} r="4" fill="#7cf0ff" /><text x="4" y="10">top view · robot ●</text></svg>
+      <svg viewBox={`0 0 ${W2} ${H}`}><line x1="4" x2={W2 - 4} y1={sz(0)} y2={sz(0)} stroke="#56616d" />
+        {h.P.map((p, i) => <circle key={i} cx={sxx(p[0])} cy={sz(p[2])} r="1.6" fill={inS(p) ? '#c9a7ff' : '#5d6b78'} />)}
+        <line x1="4" x2={W2 - 4} y1={sz(h.zmax)} y2={sz(h.zmax)} stroke="#ffffff" strokeDasharray="3 2" /><text x="4" y="10">side view · z_max</text></svg>
+    </div>
+  );
 }
 export function Result() {
   const s = useStore(); if (s.stage !== 'result' || !s.result) return null; const r = s.result;
   return (
-    <div className={'result ' + (r.ok ? 'ok' : 'bad')}>
+    <div className={'result ' + (r.ok ? 'ok' : 'bad')} data-anchor="resultcard">
       <b>{r.type}</b><p>{r.why}</p>
       <div className="row"><button className="primary" onClick={() => { live.robot[s.roomId] = null; s.toCommand(); }}>New command</button><button className="ghost" onClick={s.toOverview}>Back to house</button></div>
     </div>
@@ -410,7 +495,7 @@ export function Profile() {
         <div className="stats">{pf.stats.map(([k, v]) => <div key={k}><span>{k}</span><i><b style={{ width: v + '%', background: v < 34 ? '#e5484d' : v < 60 ? '#f2b33d' : '#3fb950' }} /></i></div>)}</div>
         <p className="why"><b>Why OK-Robot:</b> {pf.why}</p>
         {['enter', 'command', 'result'].includes(s.stage) && <div className="pf-room">
-          <label className="clutter"><span>Clutter <em>{label}</em></span><input type="range" min="0" max="100" value={v} onChange={e => s.setClutter(+e.target.value)} aria-label="Clutter level" /></label>
+          <label className="clutter" data-anchor="clutter"><span>Clutter <em>{label}</em></span><input type="range" min="0" max="100" value={v} onChange={e => s.setClutter(+e.target.value)} aria-label="Clutter level" /></label>
           <div className="pf-tools">
             <button className="iconbtn" onClick={s.shuffle} data-tip="Shuffle: rearrange objects at this clutter level" aria-label="Shuffle room"><ShuffleIcon /></button>
             <button className="iconbtn" onClick={() => s.openBuild(r.id)} data-tip="Build: design your own room and test with OK-Robot" aria-label="Build: design your own room and test with OK-Robot"><BuildIcon /></button>
@@ -481,4 +566,19 @@ export function RobotHUD() {
 const BuildIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><path d="M5.5 10v9.5h5v-5h3v5h5V10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="m17 3 4 4-1.5 1.5-4-4z" fill="currentColor" /></svg>;
 export function BuildButton({ onClick, className = 'ghost' }) {
   return <button className={className + ' buildbtn'} onClick={onClick} data-tip="Design your own room and test with OK-Robot" aria-label="Build: design your own room and test with OK-Robot"><BuildIcon /><span>Build</span></button>;
+}
+
+// ---------------- concept overlay (content lives in src/concepts/) ----------------
+export function ConceptOverlay() {
+  const s = useStore(); const c = s.concept && CONCEPTS[s.concept];
+  useEffect(() => { const k = e => e.key === 'Escape' && s.closeConcept(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  if (!c) return null; const C = c.Component; const scan = s.scan && (!s.roomId || s.scan.roomId === s.roomId) ? s.scan : s.scan;
+  return (
+    <div className="concept" role="dialog" aria-modal="true" aria-label={c.title}>
+      <div className="concept-card">
+        <header><span>Go deeper</span><h2>{c.title}</h2><button onClick={s.closeConcept} aria-label="Close">✕</button></header>
+        <div className="concept-body"><Suspense fallback={<p className="c-note">Loading…</p>}><C scan={scan} room={s.roomId ? room(s.roomId) : null} close={s.closeConcept} /></Suspense></div>
+      </div>
+    </div>
+  );
 }

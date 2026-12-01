@@ -1,3 +1,5 @@
+// Sidebar content per stage. Text may link deep-dive overlays with [[concept:ID|text]];
+// `concepts: [...]` adds "Go deeper" chips. Concept ids are registered in src/concepts/index.js.
 // Sidebar content per stage. Plain objects rendered as headings + paragraphs + facts.
 // Model descriptions are drafts to check against the original OWL-ViT, SAM and CLIP papers.
 export const EXPLAIN = {
@@ -36,6 +38,7 @@ export const EXPLAIN = {
       'Each frame also stores the phone\'s pose (where it was and which way it pointed), from ARKit tracking. Together these are "posed RGB-D frames". When you stop recording, the video is ready immediately: no processing wait.',
       'Building one map out of those frames happens later, on the robot\'s computer. The paper reports a new room takes under a minute to record.',
     ],
+    concepts: ['depth'],
     facts: [['Keyframes used here', '24'], ['Image size here', '320 × 240'], ['Per frame', 'RGB + depth + pose'], ['Processing in the app', 'None']],
   },
   upload: {
@@ -48,36 +51,40 @@ export const EXPLAIN = {
   detect: {
     title: 'Step 3 · OWL-ViT finds objects',
     body: [
-      'OWL-ViT (Google, 2022) is an open-vocabulary detector: it finds objects described in text, rather than from a fixed list it was trained on.',
-      'It starts from an image–text model in the style of CLIP. Each patch of the image gets a box and an embedding, and each embedding is compared with the text queries. A high match means "this patch is that thing".',
+      '[[concept:owlvit|OWL-ViT]] (Google, 2022) is an open-vocabulary detector: it finds objects described in text, rather than from a fixed list it was trained on.',
+      'It starts from an image–text model in the style of CLIP, built on a [[concept:vit|Vision Transformer]]. Each patch of the image gets a box and an embedding, and each embedding is compared with the text queries. A high match means "this patch is that thing".',
       'Here the queries are the 200 class names from ScanNet200. Each detection is a box, a label and a confidence score. The paper chose OWL-ViT over the Detic detector.',
       'Watch for misses (objects hidden behind others) and swapped labels (mug vs cup). Both get worse with clutter.',
     ],
+    concepts: ['vit', 'owlvit'],
   },
   segment: {
     title: 'Step 4 · SAM cuts out each object',
     body: [
       'Boxes are rough: a box around a mug also contains the counter behind it. Segment Anything (Meta, 2023) fixes that.',
-      'SAM is "promptable": you give it a box or a point and it returns the exact outline of the object there. OK-Robot feeds OWL-ViT\'s boxes in as prompts.',
+      '[[concept:sam|SAM]] is "promptable": you give it a box or a point and it returns the exact outline of the object there. OK-Robot feeds OWL-ViT\'s boxes in as prompts.',
       'The result is a mask: the set of pixels that belong to the object. Only those pixels are used from here on.',
     ],
+    concepts: ['sam'],
   },
   embed: {
     title: 'Step 5 · CLIP turns objects into vectors',
     body: [
-      'CLIP (OpenAI, 2021) was trained on image–caption pairs to put matching images and text close together in one vector space.',
+      '[[concept:clip|CLIP]] (OpenAI, 2021) was trained on image–caption pairs to put matching images and text close together in one vector space.',
       'Each object cut-out goes into CLIP\'s image encoder and comes out as a vector. Later, a command like "mug" goes into CLIP\'s text encoder, and the dot product between the two vectors says how well they match.',
       'This is what makes the memory searchable in plain language. Similar things (mug and cup) end up with similar vectors, which is also why they get confused.',
     ],
+    concepts: ['clip', 'vit'],
     facts: [['Vector size here (simulated)', '48'], ['Real CLIP ViT-B', '512']],
   },
   voxel: {
     title: 'Step 6 · Building the VoxelMap',
     body: [
-      'Each masked pixel has a depth, and each frame has a pose, so every pixel can be placed in 3D (back-projection). The result is a coloured point cloud where each point carries its object\'s CLIP vector.',
+      'Each masked pixel has a depth, and each frame has a pose, so every pixel can be placed in 3D ([[concept:backproj|back-projection]]). The result is a coloured point cloud where each point carries its object\'s CLIP vector.',
       'The space is chopped into 5 cm cubes (voxels). Each voxel keeps a confidence-weighted average of the CLIP vectors that landed in it, so a strong, confident detection outweighs a weak one.',
       'This map is OK-Robot\'s whole memory. It stays fixed after the scan: if someone moves the mug later, the map does not know.',
     ],
+    concepts: ['backproj'],
     facts: [['Voxel size', '5 cm'], ['Each voxel stores', 'average CLIP vector + weight']],
   },
   obstacle: {
@@ -87,13 +94,14 @@ export const EXPLAIN = {
       'Any cell with something in it is an obstacle. Then every obstacle is grown by 20 cm (inflation), so a path through free cells keeps the robot\'s body clear of furniture.',
       'This grid is what the minimap shows from now on.',
     ],
+    concepts: ['astar'],
     facts: [['Grid cell', '10 cm'], ['Safety margin', '20 cm']],
   },
   command: {
     title: 'Step 8 · Asking for something',
     body: [
       'A command names three things: A, the object (orange); B, where it is (blue); C, where it goes (purple).',
-      'The text for A goes through CLIP\'s text encoder and is compared with every voxel by dot product. The best-matching voxel is the robot\'s guess.',
+      'The text for A goes through [[concept:clip|CLIP]]\'s text encoder and is compared with every voxel by dot product. The best-matching voxel is the robot\'s guess.',
       '"A on B" is treated as "A near B": OK-Robot takes the 10 best voxels for A and the 50 best for B, and picks the A voxel closest to any B voxel. That is how it chooses the right mug when there are two.',
       'Speak the command, or tap a suggestion. Voice is this demo\'s addition: OK-Robot itself takes typed text. Speech-to-text simply turns your words into the same text query.',
       'Check the pins to see what the robot thinks you meant, then send it.',
@@ -102,11 +110,12 @@ export const EXPLAIN = {
   nav: {
     title: 'Step 9 · Driving there',
     body: [
-      'First the robot picks where to stand: close enough to reach the object, but not jammed against furniture. The paper scores candidate spots with s = s1 + 8·s2 + 8·s3. This prototype uses a simplified version until the exact terms are checked.',
-      'Then A* (Hart, Nilsson and Raphael, 1968) searches the grid. Each cell costs f = g + h: the distance travelled so far plus a straight-line estimate of the distance left. A* always expands the cell with the lowest f, so it heads toward the goal without missing shorter routes.',
+      'First the robot picks where to stand: close enough to reach the object, but not jammed against furniture. The paper scores each free spot with s = s1 + 8·s2 + 8·s3: s1 is the distance to the object, s2 = 40 − min(distance, 40) punishes being closer than 40, and s3 = 1/(distance to the nearest obstacle) within 30. The lowest s wins, so the robot ends up about 40 cm away (units read as cm; the paper prints none).',
+      'Then [[concept:astar|A*]] (Hart, Nilsson and Raphael, 1968) searches the grid. Each cell costs f = g + h: the distance travelled so far plus a straight-line estimate of the distance left. As in the paper, s3 is added to every step\'s cost so paths keep off furniture (the weight, 10, is ours; the paper gives none). A* always expands the cell with the lowest f, so it heads toward the goal without missing shorter routes.',
       'Pale cells were considered, darker cells were finished, and the bright line is the final path.',
-      'Grasping is skipped in this version. In the paper, AnyGrasp proposes grasps and LangSam keeps only those on the right object.',
+      'At the object, a fresh head-camera view takes over. AnyGrasp proposes grasps on everything it sees, LangSam keeps those on the right object, and the best by S − θ⁴/10 is used. At the target, the drop height is 0.2 m above the near half of its points. (Grasp scores here are simulated; the selection rules are the paper\'s.)',
     ],
+    concepts: ['astar'],
   },
   result: {
     title: 'Why it worked, or didn\'t',

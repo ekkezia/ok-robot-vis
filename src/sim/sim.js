@@ -7,6 +7,9 @@ const VOCAB = new Set(SCANNET200);
 const TO_VOCAB = { mug: 'cup', pot: 'container', kettle: 'coffee kettle', remote: 'object' };
 export const toVocab = l => (VOCAB.has(l) ? l : TO_VOCAB[l] || 'object');
 
+// Linear depth encoding used by the keyframe depth pass: 255 = near, 0 = far/none.
+export const DEPTH_RANGE = { near: 0.1, far: 4.5 };
+export const depthAt = (raw, x, y) => { const v = raw[y * IMG_W + x] / 255; return v > 0.004 ? DEPTH_RANGE.near + (1 - v) * (DEPTH_RANGE.far - DEPTH_RANGE.near) : null; };
 export const VOXEL = 0.05, CELL = 0.10, INFLATE = 0.20, ROBOT_H = 1.2, EMB_D = 48;
 
 // ---------- seeded random ----------
@@ -162,7 +165,8 @@ export function buildVoxelMap(frames, items) {
   const add = (x, y, z, e, w, label) => {
     const key = `${Math.floor(x / VOXEL)},${Math.floor(y / VOXEL)},${Math.floor(z / VOXEL)}`;
     let v = vox.get(key);
-    if (!v) { v = { i: Math.floor(x / VOXEL), j: Math.floor(y / VOXEL), k: Math.floor(z / VOXEL), e: new Array(EMB_D).fill(0), w: 0, labels: {} }; vox.set(key, v); }
+    if (!v) { v = { i: Math.floor(x / VOXEL), j: Math.floor(y / VOXEL), k: Math.floor(z / VOXEL), e: new Array(EMB_D).fill(0), w: 0, n: 0, labels: {} }; vox.set(key, v); }
+    v.n++;
     for (let n = 0; n < EMB_D; n++) v.e[n] += e[n] * w; v.w += w; v.labels[label] = (v.labels[label] || 0) + w;
   };
   for (const f of frames) for (const d of f.detections) {
@@ -174,7 +178,7 @@ export function buildVoxelMap(frames, items) {
     for (let y = -h / 2; y <= h / 2; y += sstep) { for (let x = -w / 2; x <= w / 2; x += step * 2) { add(cx + x, cy + y, cz - dd / 2, e, d.score * 0.6, d.label); add(cx + x, cy + y, cz + dd / 2, e, d.score * 0.6, d.label); } for (let z = -dd / 2; z <= dd / 2; z += step * 2) { add(cx - w / 2, cy + y, cz + z, e, d.score * 0.6, d.label); add(cx + w / 2, cy + y, cz + z, e, d.score * 0.6, d.label); } }
   }
   const out = [];
-  for (const v of vox.values()) { const top = Object.entries(v.labels).sort((a, b) => b[1] - a[1])[0][0]; out.push({ i: v.i, j: v.j, k: v.k, e: norm(v.e), w: +v.w.toFixed(3), label: top }); }
+  for (const v of vox.values()) { const top = Object.entries(v.labels).sort((a, b) => b[1] - a[1])[0][0]; out.push({ i: v.i, j: v.j, k: v.k, e: norm(v.e), w: +v.w.toFixed(3), n: v.n, label: top }); }
   return out;
 }
 
@@ -211,35 +215,51 @@ export function retrieve(voxels, a, b) {
 }
 export function retrieveTarget(voxels, c) { const s = scoreVoxels(voxels, c); let bi = 0; s.forEach((x, i) => { if (x > s[bi]) bi = i; }); return { chosen: bi, scores: s }; }
 
-// ---------- standing spot (simplified; paper formula s = s1 + 8*s2 + 8*s3 to verify) ----------
+// ---------- reachability + standing spot (paper formula s = s1 + 8*s2 + 8*s3) ----------
 export function reachable(infl, start) {
   const seen = new Uint8Array(GW * GD); if (!start) return seen; const q = [start]; seen[start[1] * GW + start[0]] = 1;
   while (q.length) { const [x, z] = q.pop(); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= GW || Z >= GD) continue; const k = Z * GW + X; if (seen[k] || infl[k]) continue; seen[k] = 1; q.push([X, Z]); } }
   return seen;
 }
+// Distance (cm) from every cell to the nearest raw obstacle cell, capped at 60 cm.
+export function obstacleDist(raw) {
+  const out = new Float32Array(GW * GD).fill(60), R = 6;
+  for (let z = 0; z < GD; z++) for (let x = 0; x < GW; x++) { if (!raw[z * GW + x]) continue;
+    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= GW || Z >= GD) continue; const d = Math.hypot(dx, dz) * CELL * 100; if (d < out[Z * GW + X]) out[Z * GW + X] = d; } }
+  return out;
+}
+// Paper's s3 (Sec. II-A): 1/dist to nearest obstacle when within 30, else 0. Units read as cm.
+export const s3Of = (dcm) => (dcm <= 30 ? 1 / Math.max(dcm, 1) : 0);
+
+// Standing spot, OK-Robot Sec. II-A: s = s1 + 8*s2 + 8*s3, with
+// s1 = |x - x_o|, s2 = 40 - min(|x - x_o|, 40), s3 as above. Distances in cm.
 export function standingSpot(infl, raw, target, reach) {
-  const tx = target[0] / CELL, tz = target[2] / CELL; const scores = new Float32Array(GW * GD).fill(NaN); let best = null, bestS = Infinity;
-  const dObs = (x, z) => { let m = 99; for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= GW || Z >= GD || raw[Z * GW + X]) m = Math.min(m, Math.hypot(dx, dz)); } return m; };
+  const tx = target[0] / CELL, tz = target[2] / CELL; const scores = new Float32Array(GW * GD).fill(NaN); let best = null, bestS = Infinity, info = null;
+  const dob = obstacleDist(raw);
   for (let z = 0; z < GD; z++) for (let x = 0; x < GW; x++) {
-    if (infl[z * GW + x] || (reach && !reach[z * GW + x])) continue; const d = Math.hypot(x + 0.5 - tx, z + 0.5 - tz); if (d > 12) continue;
-    const s1 = Math.abs(d - 5); const ob = dObs(x, z); const s3 = ob < 4 ? 1 / Math.max(ob, 0.5) : 0; const s = s1 + 8 * s3;
-    scores[z * GW + x] = s; if (s < bestS) { bestS = s; best = [x, z]; }
+    if (infl[z * GW + x] || (reach && !reach[z * GW + x])) continue; const d = Math.hypot(x + 0.5 - tx, z + 0.5 - tz) * CELL * 100; if (d > 120) continue;
+    const s1 = d, s2 = 40 - Math.min(d, 40), s3 = s3Of(dob[z * GW + x]); const s = s1 + 8 * s2 + 8 * s3;
+    scores[z * GW + x] = s; if (s < bestS) { bestS = s; best = [x, z]; info = { d, dobs: dob[z * GW + x], s1, s2, s3, s }; }
   }
-  return { best, scores };
+  return { best, scores, info };
 }
 
 // ---------- A* ----------
-export function astar(infl, start, goal) {
+// A* on the inflated grid. Step cost = length + LAMBDA * s3(next cell), as the paper adds s3 to node costs
+// so paths keep away from furniture (the paper does not give the weight; LAMBDA is ours).
+export const LAMBDA = 10;
+export function astar(infl, start, goal, raw) {
+  const dob = raw ? obstacleDist(raw) : null;
   const key = (x, z) => z * GW + x; const H = (x, z) => Math.hypot(x - goal[0], z - goal[1]);
   const g = new Float32Array(GW * GD).fill(Infinity), came = new Int32Array(GW * GD).fill(-1), closed = new Uint8Array(GW * GD);
   const open = [[H(...start), start[0], start[1]]]; g[key(...start)] = 0; const order = [];
   const free = (x, z) => x >= 0 && z >= 0 && x < GW && z < GD && !infl[key(x, z)];
   while (open.length) {
     open.sort((a, b) => a[0] - b[0]); const [, x, z] = open.shift(); const k = key(x, z); if (closed[k]) continue; closed[k] = 1; order.push(k);
-    if (x === goal[0] && z === goal[1]) { const path = []; let c = k; while (c !== -1) { path.push([c % GW, Math.floor(c / GW)]); c = came[c]; } return { path: path.reverse(), order }; }
+    if (x === goal[0] && z === goal[1]) { const path = []; let c = k; while (c !== -1) { path.push([c % GW, Math.floor(c / GW)]); c = came[c]; } return { path: path.reverse(), order, cost: g[k] }; }
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const X = x + dx, Z = z + dz; if (!free(X, Z)) continue; if (dx && dz && (!free(x + dx, z) || !free(x, z + dz))) continue;
-      const ng = g[k] + Math.hypot(dx, dz); const nk = key(X, Z); if (ng < g[nk]) { g[nk] = ng; came[nk] = k; open.push([ng + H(X, Z), X, Z]); }
+      const nk = key(X, Z); const ng = g[k] + Math.hypot(dx, dz) + (dob ? LAMBDA * s3Of(dob[nk]) : 0); if (ng < g[nk]) { g[nk] = ng; came[nk] = k; open.push([ng + H(X, Z), X, Z]); }
     }
     if (order.length > 6000) break;
   }
@@ -259,3 +279,42 @@ export function nearestItem(items, p, onlyObjects = true) { let best = null, bd 
 
 const PAL = ['#e6194b', '#3cb44b', '#ffe119', '#4363d8', '#f58231', '#911eb4', '#46f0f0', '#f032e6', '#bcf60c', '#fabebe', '#008080', '#e6beff', '#9a6324', '#fffac8', '#800000', '#aaffc3', '#808000', '#ffd8b1', '#000075', '#a9a9a9'];
 export function labelColor(l) { return PAL[hashStr(l) % PAL.length]; }
+
+// ---------- grasp & drop (simulated AnyGrasp + LangSam, paper's selection rules) ----------
+// Robot frame used below: x forward, y left, z up, origin under the robot, floor at z = 0.
+export function toRobotFrame(p, robot) { const dx = p[0] - robot.x, dz = p[2] - robot.z; const f = [-Math.sin(robot.yaw), -Math.cos(robot.yaw)], l = [-Math.cos(robot.yaw), Math.sin(robot.yaw)]; return [dx * f[0] + dz * f[1], dx * l[0] + dz * l[1], p[1]]; }
+
+// AnyGrasp stand-in: geometry-only proposals on every object near the target (it does not know the query).
+// Each grasp g = (p, a, w, S); theta = angle between grasp normal and floor normal (0 = flat, horizontal grasp).
+export function proposeGrasps(items, target, robot, seed = 1) {
+  const R = rng(hashStr(target.id) ^ (seed * 131)); const out = [];
+  const near = items.filter(i => i.kind !== 'furniture' && Math.hypot(i.pos[0] - target.pos[0], i.pos[2] - target.pos[2]) < 0.9);
+  for (const it of near) {
+    const n = it.id === target.id ? 7 : 2 + Math.floor(R() * 3);
+    for (let k = 0; k < n; k++) {
+      const side = R() < 0.6; // side (horizontal) or top-down approach
+      const theta = side ? R() * 0.35 : 0.9 + R() * 0.67;
+      const yaw = robot.yaw + (R() - 0.5) * 1.2; const dirH = [-Math.sin(yaw), -Math.cos(yaw)];
+      const a = side ? [dirH[0], -0.15, dirH[1]] : [dirH[0] * 0.25, -1, dirH[1] * 0.25]; const L = Math.hypot(...a); a.forEach((v, i) => (a[i] = v / L));
+      const p = [it.pos[0] + (R() - 0.5) * it.size[0] * 0.5, it.pos[1] + (side ? (R() - 0.3) * it.size[1] * 0.4 : it.size[1] / 2 - 0.01), it.pos[2] + (R() - 0.5) * it.size[2] * 0.5];
+      const S0 = 0.35 + R() * 0.6; out.push({ itemId: it.id, p, a, w: Math.min(0.1, Math.min(it.size[0], it.size[2]) + 0.01), S: S0, theta, final: S0 - theta ** 4 / 10 });
+    }
+  }
+  return out;
+}
+// Approach waypoints <p - 0.2a, p - 0.08a, p - 0.04a, p> (Sec. II-B).
+export const approachPath = (g) => [0.2, 0.08, 0.04, 0].map(k => g.p.map((v, i) => v - k * g.a[i]));
+
+// Drop heuristic (Sec. II-C): points of C in the robot frame, medians x_m, y_m,
+// z_max = 0.2 + max{ z : 0 <= x <= x_m, |y - y_m| < 0.1 }.
+export function dropPoint(item, robot, seed = 1) {
+  const R = rng(hashStr(item.id) ^ (seed * 977)); const P = []; const [w, h, d] = item.size; const top = item.pos[1] + h / 2;
+  for (let k = 0; k < 220; k++) { const u = R() - 0.5, v = R() - 0.5; const onTop = !item.container || R() < 0.35; const p = [item.pos[0] + u * w, onTop ? top - (item.container ? 0 : 0) : item.pos[1] + (R() - 0.5) * h, item.pos[2] + v * d];
+    if (item.container && !onTop) { if (R() < 0.5) p[0] = item.pos[0] + Math.sign(u || 1) * w / 2; else p[2] = item.pos[2] + Math.sign(v || 1) * d / 2; }
+    P.push(toRobotFrame(p, robot)); }
+  const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const xm = med(P.map(p => p[0])), ym = med(P.map(p => p[1]));
+  const strip = P.filter(p => p[0] >= 0 && p[0] <= xm && Math.abs(p[1] - ym) < 0.1);
+  const zmax = 0.2 + (strip.length ? Math.max(...strip.map(p => p[2])) : top);
+  return { P, xm, ym, zmax, strip: strip.length };
+}

@@ -1,11 +1,10 @@
 {
-  "name": "ok-robot-vis",
+  "name": "okrobot",
   "version": "1.0.0",
   "description": "",
+  "main": "index.js",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
@@ -13,6 +12,7 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "katex": "^0.19.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0",
@@ -27,6 +27,5 @@
     "vite": "^6.4.6",
     "vite-plugin-singlefile": "^2.3.4"
   },
-  "type": "module",
-  "private": true
+  "type": "module"
 }
