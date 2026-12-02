@@ -4,7 +4,7 @@ import { OverlayCards, beatInfo, nextBeat } from './OverlayCards.jsx';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { ROOMS, DIALOGUE, SHARED_LINES } from './data/rooms.js';
+import { ROOMS, DIALOGUE, SHARED_LINES, fillStory } from './data/rooms.js';
 import { EXPLAIN } from './data/explainer.js';
 import { useStore, STAGES, SERVER_STEPS, live, getItems, chipsFor, charPos, roomById } from './store.js';
 import { CATALOG, CATS } from './data/catalog.js';
@@ -66,11 +66,12 @@ export function Rich({ text }) {
 
 export function Chat() {
   const s = useStore(); if (!s.roomId || s.stage === 'server' || s.stage === 'overview') return null;
-  const r = room(s.roomId); const d = DIALOGUE[r.id]; let line = d.hi;
+  const r = room(s.roomId); const d = DIALOGUE[r.id] || DIALOGUE[ROOMS[0].id]; let line = d.hi;
   if (s.stage === 'scan') line = SHARED_LINES.scan; if (s.stage === 'upload') line = s.uploading ? SHARED_LINES.uploading : SHARED_LINES.saved;
   if (s.stage === 'command') line = s.listening ? 'Listening…' : s.chip ? `The robot thinks A is the highlighted ${s.chip.a}. If that's right, tap [[send|Send to robot]].` : d.cmd;
   if (s.stage === 'nav') line = navLine(s.nav, s.chip);
   if (s.stage === 'result') line = s.result?.ok ? 'It did it!' : 'Hmm, that did not go to plan.';
+  { const its = s.scan?.items || getItems(r.id, s.clutter[r.id], s.seed[r.id]); line = fillStory(line, r, chipsFor(r, its), its); } // story placeholders from the live room
   const speaker = s.stage === 'nav' ? 'Robot' : r.character.name;
   return <div className="chat"><b style={{ color: s.stage === 'nav' ? '#0e7490' : r.character.color }}>{speaker}</b><span><Rich text={line} /></span></div>;
 }
@@ -286,7 +287,7 @@ export function Minimap() {
   }, [show, layers]);
   if (!show) return null;
   return (
-    <div className={'minimap' + (full ? ' full' : '') + (s.stage === 'nav' && !full && !s.povFx ? ' pov' : '') + (s.navIntro && !s.povFx ? ' map-intro' : '')} data-anchor="minimap pinA pinC stand">
+    <div className={'minimap' + (full ? ' full' : '') + (s.stage === 'nav' && !full && !s.povFx ? ' pov' : '') + (s.navIntro && !s.povFx ? ' map-intro' : '')} data-anchor={'minimap pinA pinC stand' + (s.stage === 'nav' ? ' robot' : '')}>
       {s.stage === 'nav' && !full && !s.povFx && <span className="maplabel"><i />Robot's map · live</span>}
       {s.navIntro && !s.povFx && !full && <span className="mapcallout">Watch the robot's map: it plans and drives here</span>}
       <canvas ref={cv} width={S.GW * (full ? 12 : s.stage === 'nav' ? 7 : 4)} height={S.GD * (full ? 12 : s.stage === 'nav' ? 7 : 4)} onClick={() => !full && s.setMapFull(true)} />
@@ -527,7 +528,7 @@ export function Intro() {
   if (stage !== 'overview' || b || welcome) return null;
   return (
     <div className="intro">
-      <p className="intro-cta"><span className="intro-arrow" aria-hidden="true">↗</span><span>Pick a room to start: tap one of the people the <b>arrows</b> point to.</span></p>
+      <p className="intro-cta"><span className="intro-arrow" aria-hidden="true">↗</span><span>Tap the person the <b>arrow</b> points to, to start.</span></p>
       <p className="intro-hint">Drag to orbit · scroll to zoom · right-drag to pan</p>
       <div className="intro-row"><BuildButton onClick={() => openBuild()} /><button className="ghost" onClick={openWelcome}>About</button><a className="ghost intro-gh" href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub repository"><GitHubIcon /></a></div>
     </div>
@@ -603,7 +604,7 @@ export function BuildPanel() {
     <div className="buildpanel">
       <div className="bp-rooms">
         <b>Rooms</b>
-        <div className="roomtabs">{ROOMS.map(x => <button key={x.id} className={x.id === b.roomId ? 'on' : ''} onClick={() => { s.setBuild({ roomId: x.id, selected: null }); live.pan = [0, 0]; }}>{x.name}</button>)}<button className="add" onClick={s.addRoom} title="Add a room">+ Room</button></div>
+        <div className="roomtabs">{ROOMS.map(x => <button key={x.id} className={x.id === b.roomId ? 'on' : ''} onClick={() => { s.setBuild({ roomId: x.id, selected: null }); live.pan = [0, 0]; }}>{x.name}</button>)}</div>
         <div className="styles"><span>Floor</span>{['planks', 'tile', 'carpet'].map(k => <button key={k} className={(r.floorKind || '') === k ? 'on' : ''} onClick={() => s.setRoomStyle({ floorKind: k })}>{k}</button>)}</div>
         <div className="styles"><span>Walls</span>{['plain', 'stripe', 'dots'].map(k => <button key={k} className={(r.wallKind || '') === k ? 'on' : ''} onClick={() => s.setRoomStyle({ wallKind: k })}>{k}</button>)}</div>
         <button className="primary done" onClick={s.closeBuild}>Done</button>

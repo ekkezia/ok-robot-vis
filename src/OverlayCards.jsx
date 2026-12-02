@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import { OVERLAYS } from './data/overlays.js';
 import { SCANNET200 } from './data/catalog.js';
-import { useStore, live } from './store.js';
+import { useStore, live, roomById, getItems } from './store.js';
 import * as S from './sim/sim.js';
 
 const BY_KEY = Object.fromEntries(OVERLAYS.map(o => [o.key, o]));
@@ -78,9 +78,24 @@ function fields(key, s) {
   }
 }
 const fill = (line, F) => line.replace(/\{(\w+)\}/g, (_, k) => (F[k] ?? '—'));
+// Live words for card text: {A} {B} {C} {Q} {name} {near} (see the header of overlays.js).
+function ctxOf(s) {
+  const c = s.chip; const r = s.roomId && roomById(s.roomId);
+  const A = c?.a || 'remote', B = c?.b || 'couch', C = c?.c || 'coffee table'; const Q = s.nav?.leg === 'C' ? C : A;
+  return { A, B, C, Q, name: r?.character.name || 'The character', near: nearOf(s, s.nav?.picked || A, B) };
+}
+// The things around the object the robot is grasping ("the desk and the monitor"), from the room as it is now.
+function nearOf(s, label, b) {
+  const rid = s.roomId; if (!rid) return `the ${b}`; const items = getItems(rid, s.clutter[rid], s.seed[rid]);
+  const it = items.find(i => i.label === label && i.on === b) || items.find(i => i.label === label); if (!it) return `the ${b}`;
+  const seen = new Set([label]); const out = [];
+  items.map(i => [i, Math.hypot(i.pos[0] - it.pos[0], i.pos[2] - it.pos[2])]).filter(([i, d]) => d < 0.9 && !seen.has(i.label)).sort((x, y) => x[1] - y[1])
+    .forEach(([i]) => { if (out.length < 2 && !seen.has(i.label)) { seen.add(i.label); out.push(`the ${i.label}`); } });
+  return out.length ? out.join(' and ') : `the ${b}`;
+}
+const subst = (str, ctx) => (str == null ? str : String(str).replace(/\{(A|B|C|Q|name|near)\}/g, (_, k) => ctx[k]));
 function caption(text, s) {
-  const c = s.chip; if (!c) return text; const q = s.nav?.leg === 'C' ? c.c : c.a;
-  return text.replace(/\{A\}/g, c.a).replace(/\{B\}/g, c.b).replace(/\{C\}/g, c.c).replace(/(['"])remote\1/g, (m, qt) => qt + q + qt);
+  const ctx = ctxOf(s); return subst(text, ctx).replace(/(['"])remote\1/g, (m, qt) => qt + ctx.Q + qt); // storyboard's 'remote' = the live query
 }
 
 
@@ -94,9 +109,10 @@ function useAnchor(anchor, cls = 'anchor-hi') {
 const kindLabel = k => ({ math: 'The math', pin: 'Pinned', token: 'Tokens', note: 'Note', oncall: 'On call' }[k]);
 
 function Card({ c, F, floating, collapsed, onToggle, cardRef, onHover }) {
+  const ctx = ctxOf(useStore.getState());
   const [hover, setHoverRaw] = useState(false); const setHover = v => { setHoverRaw(v); onHover?.(v); }; useAnchor(hover ? c.pin?.anchor : null);
   useAnchor(floating && !collapsed ? c.pin?.anchor : null, 'anchor-soft');
-  const title = c.kind === 'oncall' ? c.title : (c.kind === 'math' && c.title === 'The math') ? '' : c.title;
+  const title = subst(c.kind === 'oncall' ? c.title : (c.kind === 'math' && c.title === 'The math') ? '' : c.title, ctx);
   return (
     <div ref={cardRef} className={'ocard k-' + c.kind + (floating ? ' floating' : '') + (collapsed ? ' collapsed' : '')} data-pin={c.pin?.anchor || undefined}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)} tabIndex={c.pin ? 0 : undefined}>
@@ -108,8 +124,8 @@ function Card({ c, F, floating, collapsed, onToggle, cardRef, onHover }) {
             ? <div className="oc-call"><i>{c.initials}</i><div><span>On call</span><b>{c.title}</b><em>{c.role}</em></div></div>
             : <><span className="oc-kind">{kindLabel(c.kind)}</span>{title && <b className="oc-title" dangerouslySetInnerHTML={{ __html: title }} />}</>}
           {c.tex && <div className="oc-tex" dangerouslySetInnerHTML={{ __html: tex(c.tex) }} />}
-          {c.svg && <div className="oc-fig" dangerouslySetInnerHTML={{ __html: c.svg }} />}
-          {c.text && <p>{c.text}</p>}
+          {c.svg && <div className="oc-fig" dangerouslySetInnerHTML={{ __html: typeof c.svg === 'function' ? c.svg(ctx) : c.svg }} />}
+          {c.text && <p>{subst(c.text, ctx)}</p>}
           {c.readout && <div className="oc-read">{c.readout.map((l, i) => <div key={i}>{fill(l, F)}</div>)}</div>}
           {c.src && <small className="oc-src">{c.src}</small>}
         </>}

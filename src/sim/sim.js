@@ -8,7 +8,7 @@ const TO_VOCAB = { mug: 'cup', pot: 'container', kettle: 'coffee kettle', remote
 export const toVocab = l => (VOCAB.has(l) ? l : TO_VOCAB[l] || 'object');
 
 // Linear depth encoding used by the keyframe depth pass: 255 = near, 0 = far/none.
-export const DEPTH_RANGE = { near: 0.1, far: 4.5 };
+export const DEPTH_RANGE = { near: 0.1, far: 6 }; // the studio is 7 × 5.5 m
 export const depthAt = (raw, x, y) => { const v = raw[y * IMG_W + x] / 255; return v > 0.004 ? DEPTH_RANGE.near + (1 - v) * (DEPTH_RANGE.far - DEPTH_RANGE.near) : null; };
 export const VOXEL = 0.05, CELL = 0.10, INFLATE = 0.20, ROBOT_H = 1.2, EMB_D = 48;
 

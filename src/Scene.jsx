@@ -10,7 +10,7 @@ import { useStore, getItems, live, charPos, roomById } from './store.js';
 import { CAT_BY_LABEL } from './data/catalog.js';
 import * as S from './sim/sim.js';
 
-const HOUSE_C = [5.2, 0, 4.2];
+const HOUSE_C = [ROOM_W / 2, 0, ROOM_D / 2]; // one studio at the origin
 function houseBounds() { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const r of ROOMS) { x0 = Math.min(x0, r.offset[0]); z0 = Math.min(z0, r.offset[1]); x1 = Math.max(x1, r.offset[0] + ROOM_W); z1 = Math.max(z1, r.offset[1] + ROOM_D); } return { c: [(x0 + x1) / 2, 0, (z0 + z1) / 2], span: Math.max(x1 - x0, z1 - z0) }; }
 const ROOM_STAGES = ['enter', 'scan', 'upload', 'command', 'result'];
 const A_COL = '#f28c28', B_COL = '#3b82f6', C_COL = '#9b5de5';
@@ -120,7 +120,7 @@ function Robot({ room, glow }) {
 function Walls({ room, cut }) {
   const [ox, oz] = room.offset; const t = 0.08; const low = 0.3;
   const hN = WALL_H, hW = WALL_H, hS = cut ? low : WALL_H, hE = cut ? low : WALL_H;
-  const wt = wallTex(room.wallKind || { kitchen: 'plain', living: 'stripe', bedroom: 'dots', office: 'plain' }[room.id] || 'plain'); const mat = <meshStandardMaterial color={room.wall} map={wt} roughness={0.9} />;
+  const wt = wallTex(room.wallKind || 'plain'); const mat = <meshStandardMaterial color={room.wall} map={wt} roughness={0.9} />;
   return (
     <group>
       <mesh receiveShadow castShadow position={[ox + ROOM_W / 2, hN / 2, oz - t / 2]}><boxGeometry args={[ROOM_W + t * 2, hN, t]} />{mat}</mesh>

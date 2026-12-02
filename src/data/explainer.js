@@ -4,11 +4,11 @@
 // Model descriptions are drafts to check against the original OWL-ViT, SAM and CLIP papers.
 export const EXPLAIN = {
   overview: {
-    title: 'OK-Robot, room by room',
+    title: 'OK-Robot in a studio apartment',
     body: [
       'OK-Robot (NYU and AI at Meta, 2024) is a robot that tidies homes using only off-the-shelf models. It was tested in 10 real homes.',
       'Its loop is simple to say: scan the home once, turn the scan into a searchable 3D memory, then answer "move A to B" by finding A, driving there, grabbing it and dropping it at B.',
-      'Pick a person in the house to begin. Each room has its own clutter, and clutter is what makes the robot fail.',
+      'The studio packs a kitchen, living area, bedroom and office into one room. Tap the person to begin. Clutter is what makes the robot fail, and a one-room home has plenty.',
     ],
     facts: [['Success in 10 homes', '58.5%'], ['Success in tidied homes', '82.4%'], ['Training', 'None: off-the-shelf models']],
   },
@@ -18,7 +18,7 @@ export const EXPLAIN = {
       'OK-Robot is "zero-shot": none of its models were trained on your home. That is the claim worth testing here.',
       'Every object in this catalogue is one of the 200 ScanNet200 classes, the vocabulary OWL-ViT queries with. Structural classes like walls, floors and doors are left out.',
       'Ideas to try: hide a cup behind a box (occlusion), put two similar objects side by side (look-alikes), or squeeze a narrow gap between furniture (navigation). Then scan and give a command.',
-      'Tap an item to place it, tap again to drop it. R or the Rotate button turns it. Tap a placed item to move, rotate or delete it. Add a new room with the + button.',
+      'Tap an item to place it, tap again to drop it. R or the Rotate button turns it. Tap a placed item to move, rotate or delete it.',
     ],
     facts: [['Classes in ScanNet200', '200'], ['Placeable here', '138']],
   },

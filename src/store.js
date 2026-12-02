@@ -35,7 +35,11 @@ export const charPos = r => live.charPos[r.id] || r.character.pos;
 // Suggested commands: the room's own, if those objects still exist, plus ones built from what users placed.
 export function chipsFor(room, items) {
   const has = l => items.some(i => i.label === l);
-  const out = (room.chips || []).filter(c => has(c.a) && has(c.c) && (c.b === 'floor' || has(c.b)));
+  // Story goals, rewritten to where A really is now (clutter moves things); dropped if A is missing or already at C.
+  const out = (room.chips || []).filter(c => has(c.a) && has(c.c)).map(c => {
+    const objs = items.filter(i => i.label === c.a); const o = objs.find(i => i.on === c.b) || objs.find(i => i.on !== c.c) || objs[0];
+    return { ...c, b: o.on || 'floor' };
+  }).filter(c => c.b !== c.c);
   const objs = items.filter(i => i.kind === 'object').sort((a, b) => (b.user ? 1 : 0) - (a.user ? 1 : 0));
   const targets = items.filter(i => i.container || (i.surface && i.kind === 'furniture'));
   for (const o of objs) {

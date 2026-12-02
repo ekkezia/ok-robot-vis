@@ -57,6 +57,8 @@ const explainer = {
 };
 
 const unesc = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+// Example words for figures drawn from the live command (shown in the recap).
+const SAMPLE = { A: 'remote', B: 'couch', C: 'coffee table', Q: 'remote', name: '{name}', near: '{near}' };
 const svgLabels = (svg) => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => unesc(m[1])).filter(Boolean);
 const stripTags = s => s && s.replace(/<[^>]+>/g, '');
 const fieldsIn = (lines = []) => [...new Set(lines.flatMap(l => [...l.matchAll(/\{(\w+)\}/g)].map(m => m[1])))];
@@ -86,7 +88,7 @@ const overlays = {
         ...(c.role && { role: c.role }),
         ...(c.text && { text: c.text }),
         ...(c.tex && { tex: c.tex }),
-        ...(c.svg && { figureLabels: svgLabels(c.svg) }),
+        ...(c.svg && { figureLabels: svgLabels(typeof c.svg === 'function' ? c.svg(SAMPLE) : c.svg), ...(typeof c.svg === 'function' && { figureIsLive: 'drawn from the current command' }) }),
         ...(c.readout && { readout: c.readout }),
         ...(c.src && { source: c.src }),
         ...((c.pin || c.readout) && {

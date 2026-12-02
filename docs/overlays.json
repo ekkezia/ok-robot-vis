@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T04:16:51.708Z",
+  "generated": "2026-12-02T00:12:26.672Z",
   "source": "src/data/overlays.js (content by Arya), rendered by src/OverlayCards.jsx over the stage",
   "placeSlots": {
     "tl": "top left",
@@ -18,31 +18,16 @@
       "storyboardFrame": "house",
       "beats": [
         {
-          "id": "task",
-          "caption": "Opening: what problem is OK-Robot solving?",
+          "id": "all",
+          "caption": "Opening (not shown in the app).",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "note",
               "place": "tr",
-              "title": "The task: open-vocabulary mobile manipulation",
-              "text": "\"Pick up A (from B) and drop it on/in C.\" A, B and C are plain words, the home is new to the robot, and nothing is trained on it.",
+              "title": "Move an object you name, in a home the robot has never seen",
+              "text": "No training on the home: only off-the-shelf models.",
               "source": "OK-Robot Sec. II"
-            },
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "A fixed chain of off-the-shelf models, so every stage's errors multiply.",
-              "tex": "\\begin{gathered}P(\\text{task})=P(\\text{nav})\\\\ \\times P(\\text{grasp}\\mid\\text{nav})\\,P(\\text{drop}\\mid\\text{grasp})\\end{gathered}",
-              "source": "framing of OK-Robot Sec. I"
-            },
-            {
-              "kind": "note",
-              "place": "br",
-              "title": "Results in 10 real homes",
-              "text": "171 pick-and-drop trials. 58.5% success zero-shot; 82.4% after decluttering and clearer queries.",
-              "source": "OK-Robot Sec. III-A"
             }
           ]
         }
@@ -54,36 +39,30 @@
       "storyboardFrame": "meet",
       "beats": [
         {
-          "id": "clutter",
-          "caption": "Rosa introduces herself; the clutter slider is visible.",
+          "id": "all",
+          "caption": "Meet the person and their room.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "pin",
               "place": "ml",
-              "title": "Why clutter matters",
-              "text": "The paper re-ran each home after two clean-up rounds (unambiguous objects, less clutter, reachable spots).",
-              "readout": [
-                "navigation errors   15% → 12% → 4%",
-                "manipulation errors 25% → 16% → 13%"
+              "title": "Messier rooms make the robot fail more",
+              "text": "Success rose from 58.5% to 82.4% after tidying.",
+              "figureLabels": [
+                "errors before → after tidying",
+                "navigation",
+                "15%",
+                "   tidied",
+                "4%",
+                "grasping",
+                "25%",
+                "   tidied",
+                "13%"
               ],
-              "source": "OK-Robot Sec. III-C",
+              "source": "OK-Robot Sec. III-A/C",
               "interactive": {
                 "pinnedTo": "clutter",
                 "element": "Profile card · clutter slider",
-                "behaviour": "leader line to the element; hover/focus the card to highlight it",
-                "liveFields": []
-              }
-            },
-            {
-              "kind": "pin",
-              "place": "mr",
-              "title": "Next: the phone",
-              "text": "The robot never explores on its own. A person records the room once with an iPhone.",
-              "source": "OK-Robot Sec. II-A",
-              "interactive": {
-                "pinnedTo": "phone",
-                "element": "Phone (Record3D)",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it"
               }
             }
@@ -93,43 +72,43 @@
     },
     {
       "key": "scan",
-      "title": "Recording with Record3D",
+      "title": "Recording the room",
       "storyboardFrame": "scan",
       "beats": [
         {
-          "id": "record",
-          "caption": "Recording in progress, depth heat map live on the phone.",
+          "id": "all",
+          "caption": "One phone video is all the robot will ever know about this room.",
           "advances": "follows the animation",
           "cards": [
             {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "Each frame: colour, depth, camera intrinsics and the phone's pose.",
-              "tex": "\\mathcal F_k=(I_k,\\ D_k,\\ K,\\ T_k)",
-              "figureLabels": [
-                "colour I",
-                "depth D",
-                "pose T",
-                "intrinsics K",
-                "one posed RGB-D frame",
-                "pose from ARKit tracking, depth from LiDAR"
-              ]
-            },
-            {
               "kind": "pin",
               "place": "mr",
-              "title": "Depth map D_k",
-              "text": "Distance in metres for every pixel, from the LiDAR. It is coarser than the colour image, so it is aligned to it.",
-              "readout": [
-                "frame {k} · near {dmin} m · far {dmax} m"
+              "title": "Every frame stores colour, depth and where the phone was",
+              "figureLabels": [
+                "colour",
+                "camera",
+                "depth",
+                "LiDAR",
+                "pose",
+                "ARKit",
+                "lens K",
+                "intrinsics",
+                "phone path",
+                "hover for the math",
+                "frame k = (I_k, D_k, K, T_k)",
+                "T_k = [R t; 0 1] ∈ SE(3): phone → room"
               ],
+              "readout": [
+                "frame {k} of {n} · depth {dmin}–{dmax} m"
+              ],
+              "source": "OK-Robot Sec. II-A",
               "interactive": {
                 "pinnedTo": "phone-depth",
                 "element": "Phone · live depth feed",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it",
                 "liveFields": [
                   "k",
+                  "n",
                   "dmin",
                   "dmax"
                 ]
@@ -137,50 +116,9 @@
             },
             {
               "kind": "note",
-              "place": "bc",
-              "title": "Sweep the floor too",
-              "text": "The scan must include the floor: later the planner treats any place with no floor seen as blocked.",
+              "place": "bl",
+              "title": "Film the floor too: unseen floor later counts as a wall",
               "source": "OK-Robot Sec. II-A"
-            }
-          ]
-        },
-        {
-          "id": "saved",
-          "caption": "Recording stopped (phone shows \"Ready to play back\").",
-          "frame": "upload",
-          "advances": "follows the animation",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "A pose rotates (R) and shifts (t) a point from the phone's axes into the room's axes.",
-              "tex": "T_k=\\begin{bmatrix}R_k&\\mathbf t_k\\\\\\mathbf 0^\\top&1\\end{bmatrix}\\in SE(3),\\qquad \\tilde{\\mathbf X}_w=T_k\\,\\tilde{\\mathbf X}_c",
-              "figureLabels": [
-                "room",
-                "phone",
-                "T_k = (R_k, t_k)"
-              ]
-            },
-            {
-              "kind": "pin",
-              "place": "mr",
-              "title": "Posed RGB-D frames",
-              "text": "Because every frame shares the room's axes, thousands of partial views stack into one map. The paper: under a minute per room.",
-              "readout": [
-                "{n} keyframes · {w}×{h} px"
-              ],
-              "source": "OK-Robot Sec. II-A",
-              "interactive": {
-                "pinnedTo": "phone-caption",
-                "element": "Phone · library caption",
-                "behaviour": "leader line to the element; hover/focus the card to highlight it",
-                "liveFields": [
-                  "n",
-                  "w",
-                  "h"
-                ]
-              }
             }
           ]
         }
@@ -192,15 +130,15 @@
       "storyboardFrame": "upload",
       "beats": [
         {
-          "id": "upload",
-          "caption": "Export & upload pressed.",
+          "id": "all",
+          "caption": "The video goes to a GPU computer.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "note",
               "place": "tl",
-              "title": "Where the work happens",
-              "text": "Map building runs on a GPU workstation. The paper: under 5 minutes to build the map, under 10 minutes from a new home to the first finished task.",
+              "title": "A GPU computer turns the video into a 3D memory in under 5 minutes",
+              "text": "From a new home to the first finished task: under 10 minutes.",
               "source": "OK-Robot Sec. II-D"
             }
           ]
@@ -209,83 +147,59 @@
     },
     {
       "key": "detect",
-      "title": "Server · OWL-ViT",
+      "title": "OWL-ViT",
       "storyboardFrame": "detect",
       "beats": [
         {
-          "id": "model",
-          "caption": "Detections appear on the keyframe.",
-          "advances": "pager (‹ ›)",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "Score of image token i for text query j: a dot product, scaled and shifted per token.",
-              "tex": "\\hat y_{ij}=\\sigma\\!\\big(s_i(\\langle\\hat{\\mathbf z}_i,\\hat{\\mathbf q}_j\\rangle+b_i)\\big)",
-              "source": "OWL-ViT"
-            }
-          ]
-        },
-        {
-          "id": "box",
-          "caption": "Pin one box.",
+          "id": "all",
+          "caption": "Finding objects in every frame.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "pin",
-              "place": "mr",
-              "title": "How this box was made",
-              "text": "OWL-ViT is CLIP with the pooling removed. Each patch token predicts a box and an embedding in the same space as the text queries.",
+              "place": "tr",
+              "title": "Every patch of the image guesses a box and what it might be",
               "figureLabels": [
                 "ViT",
-                "token i",
-                "box b_i",
-                "ẑ_i",
-                "text space",
-                "every patch token predicts a box and an embedding"
+                "a box",
+                "a meaning",
+                "vector ẑ",
+                "one patch → one guess",
+                "hover for the math",
+                "score = σ( s · (ẑ · q) + b )",
+                "ẑ: patch vector, q: word vector"
               ],
               "readout": [
-                "label {label} · c = {score}",
-                "box ({x1}, {y1}, {x2}, {y2}) px"
+                "{label} · score {score}"
               ],
-              "source": "OWL-ViT",
+              "source": "OWL-ViT (Minderer et al. 2022)",
               "interactive": {
                 "pinnedTo": "box",
                 "element": "Server · keyframe panel (boxes)",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it",
                 "liveFields": [
                   "label",
-                  "score",
-                  "x1",
-                  "y1",
-                  "x2",
-                  "y2"
+                  "score"
                 ]
               }
-            }
-          ]
-        },
-        {
-          "id": "queries",
-          "caption": "Pin a label: where do the words come from?",
-          "advances": "pager (‹ ›)",
-          "cards": [
+            },
             {
               "kind": "token",
-              "place": "ml",
-              "title": "The query \"coffee kettle\"",
-              "tex": "\\mathbf q=\\frac{W\\,\\mathrm{LN}(\\mathbf h_{\\langle\\mathrm{eot}\\rangle})}{\\lVert W\\,\\mathrm{LN}(\\mathbf h_{\\langle\\mathrm{eot}\\rangle})\\rVert}",
+              "place": "tr",
+              "title": "It only looks for words on a fixed list",
               "figureLabels": [
                 "<sot>",
                 "coffee",
                 "kettle",
                 "<eot>",
-                "pad",
-                "…",
-                "byte-pair tokens, padded to 77; the <eot> output becomes q"
+                "q",
+                "200 fixed words (ScanNet200), checked",
+                "on every frame before any command",
+                "hover for the math",
+                "q = normalize( W · h_eot )",
+                "byte-pair tokens, 77 slots"
               ],
-              "source": "CLIP",
+              "source": "OK-Robot App. B; CLIP",
               "interactive": {
                 "pinnedTo": "label",
                 "element": "Server · keyframe panel (labels)",
@@ -293,26 +207,20 @@
               }
             },
             {
-              "kind": "note",
-              "place": "bl",
-              "title": "A fixed word list",
-              "text": "No command exists yet. OWL-ViT checks every frame against the ScanNet200 class names. The user's words are only used later.",
-              "source": "OK-Robot Sec. II-A, App. B"
-            }
-          ]
-        },
-        {
-          "id": "errors",
-          "caption": "Pin the \"label swaps\" counter.",
-          "advances": "pager (‹ ›)",
-          "cards": [
-            {
               "kind": "pin",
-              "place": "br",
-              "title": "Why labels swap",
-              "text": "\"cup\" and \"mug\" have text vectors pointing almost the same way, so their scores are close and the top label can flip. Objects hidden behind others give no tokens at all.",
+              "place": "tr",
+              "title": "Look-alike words score alike, so labels can swap",
+              "figureLabels": [
+                "cup",
+                "mug",
+                "sofa",
+                "nearly the",
+                "same direction",
+                "hover for the math",
+                "cos(cup, mug) ≈ 1 → scores tie"
+              ],
               "readout": [
-                "cos(q_cup, q_mug) = {cos}"
+                "cup vs mug similarity {cos}"
               ],
               "interactive": {
                 "pinnedTo": "swaps",
@@ -329,47 +237,31 @@
     },
     {
       "key": "segment",
-      "title": "Server · SAM",
+      "title": "SAM",
       "storyboardFrame": "segment",
       "beats": [
         {
-          "id": "model",
-          "caption": "Masks fill the boxes.",
-          "advances": "pager (‹ ›)",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "A per-mask weight vector dotted with every pixel's upsampled feature.",
-              "tex": "M=\\sigma\\big(\\mathrm{Up}(F)\\cdot\\mathbf w\\big),\\qquad \\mathbf w=\\mathrm{MLP}(\\mathbf t_{\\mathrm{mask}})",
-              "source": "SAM"
-            }
-          ]
-        },
-        {
-          "id": "mask",
-          "caption": "Pin one mask.",
+          "id": "all",
+          "caption": "Cutting each object out exactly.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "pin",
-              "place": "mr",
-              "title": "This mask from a box",
-              "text": "The image is encoded once. The OWL-ViT box becomes two corner tokens; the decoder lets them and the image features attend to each other.",
+              "place": "tr",
+              "title": "Each box becomes an exact outline, so the floor is left out",
               "figureLabels": [
-                "image enc.",
-                "once/image",
-                "prompt enc.",
-                "box corners",
-                "mask decoder",
-                "2-way attn",
-                "mask M"
+                "SAM",
+                "box → mask",
+                "box: has floor in it",
+                "mask: object only",
+                "hover for the math",
+                "mask = σ( upsampled features · w )",
+                "w from the box prompt"
               ],
               "readout": [
-                "mask {mask_px} px of box {box_px} px"
+                "mask {mask_px} px of a {box_px} px box"
               ],
-              "source": "SAM; OK-Robot Sec. II-A",
+              "source": "SAM (Kirillov et al. 2023)",
               "interactive": {
                 "pinnedTo": "mask",
                 "element": "Server · keyframe panel (masks)",
@@ -379,12 +271,6 @@
                   "box_px"
                 ]
               }
-            },
-            {
-              "kind": "note",
-              "place": "bl",
-              "title": "Why bother",
-              "text": "A box around the bag also covers floor. Only mask pixels carry the object's vector into the map."
             }
           ]
         }
@@ -392,71 +278,42 @@
     },
     {
       "key": "embed",
-      "title": "Server · CLIP",
+      "title": "CLIP",
       "storyboardFrame": "embed",
       "beats": [
         {
-          "id": "model",
-          "caption": "Crops with their vectors.",
-          "advances": "pager (‹ ›)",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "bl",
-              "title": "The math",
-              "text": "Trained so an image u_i scores highest with its own caption v_i (τ: temperature).",
-              "tex": "\\mathcal L_i=-\\log\\frac{e^{\\langle\\mathbf u_i,\\mathbf v_i\\rangle/\\tau}}{\\sum_j e^{\\langle\\mathbf u_i,\\mathbf v_j\\rangle/\\tau}}",
-              "figureLabels": [
-                "imgs",
-                "captions",
-                "diagonal: matching pairs ↑",
-                "off-diagonal: ↓",
-                "so pixels and words",
-                "share one space"
-              ],
-              "source": "CLIP"
-            }
-          ]
-        },
-        {
-          "id": "vector",
-          "caption": "Pin the selected crop and its similarities.",
+          "id": "all",
+          "caption": "Turning each object into a vector.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "pin",
-              "place": "mr",
-              "title": "This crop as a vector",
+              "place": "tr",
+              "title": "Each object becomes a direction that words can be matched against",
               "figureLabels": [
-                "q",
-                "e",
-                "θ",
-                "unit vectors:",
-                "score = ⟨e, q⟩ = cos θ",
-                "1 same direction, 0 unrelated"
+                "word",
+                "this crop",
+                "other objects",
+                "photos and words share",
+                "one space: matching ones",
+                "point the same way",
+                "hover for the math",
+                "match = e · q = cos θ",
+                "CLIP: trained so photo i ↔ caption i score highest"
               ],
               "readout": [
-                "e ∈ ℝ^{d}, ‖e‖ = 1   (CLIP ViT-B/32: d = 512)",
-                "top match \"{label}\" · {sim}"
+                "closest word: \"{label}\" · {sim}"
               ],
-              "source": "CLIP",
+              "source": "CLIP (Radford et al. 2021)",
               "interactive": {
                 "pinnedTo": "crop",
                 "element": "Server · Embed crops",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it",
                 "liveFields": [
-                  "d",
                   "label",
                   "sim"
                 ]
               }
-            },
-            {
-              "kind": "note",
-              "place": "bc",
-              "title": "Which vector, exactly?",
-              "text": "The paper says each detection comes with a \"CLIP-embedding\" but not whether that is OWL-ViT's own box vector or a separate CLIP pass on the crop. This demo shows a separate pass.",
-              "source": "OK-Robot Sec. II-A"
             }
           ]
         }
@@ -464,57 +321,31 @@
     },
     {
       "key": "voxel",
-      "title": "Server · VoxelMap",
+      "title": "VoxelMap",
       "storyboardFrame": "voxel",
       "beats": [
         {
-          "id": "lift",
-          "caption": "Points rise into 3D.",
+          "id": "all",
+          "caption": "Building the 3D memory.",
           "advances": "pager (‹ ›)",
           "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "Every mask pixel becomes a 3D point in the room, carrying its detection's vector e and confidence c.",
-              "tex": "\\begin{gathered}\\mathbf X_c=D(u,v)\\,K^{-1}[u\\ v\\ 1]^\\top\\\\ \\mathbf X_w=R_k\\mathbf X_c+\\mathbf t_k\\end{gathered}",
-              "figureLabels": [
-                "(u, v)",
-                "X",
-                "depth Z = D(u, v)",
-                "cam"
-              ],
-              "source": "OK-Robot Sec. II-A"
-            }
-          ]
-        },
-        {
-          "id": "bin",
-          "caption": "Pin one voxel.",
-          "advances": "pager (‹ ›)",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "δ = 5 cm. Each cube keeps the confidence-weighted average vector of its points.",
-              "tex": "(i,j,k)=\\Big\\lfloor\\frac{\\mathbf X_w}{\\delta}\\Big\\rfloor,\\qquad \\mathbf e_v=\\frac{\\sum_{p\\in v}c_p\\mathbf e_p}{\\sum_{p\\in v}c_p}",
-              "source": "OK-Robot Sec. II-A"
-            },
             {
               "kind": "pin",
-              "place": "mr",
-              "title": "This voxel",
+              "place": "tr",
+              "title": "Object pixels rise into 3D and pool into 5 cm cubes",
               "figureLabels": [
-                "running sums",
-                "Σ c·e   Σ c",
-                "e_v = Σc·e / Σc",
-                "δ = 5 cm"
+                "pixel + depth → point",
+                "5 cm cubes",
+                "one vector",
+                "per cube",
+                "hover for the math",
+                "X = D(u,v) · K⁻¹ [u v 1]",
+                "cube vector = Σ c·e / Σ c"
               ],
               "readout": [
-                "({i}, {j}, {k}) · {n} points",
-                "Σc = {w} · reads as \"{label}\""
+                "cube ({i}, {j}, {k}) · {n} points · reads \"{label}\""
               ],
+              "source": "OK-Robot Sec. II-A",
               "interactive": {
                 "pinnedTo": "voxel",
                 "element": "Server · VoxelMap panel",
@@ -524,34 +355,38 @@
                   "j",
                   "k",
                   "n",
-                  "w",
                   "label"
                 ]
               }
-            }
-          ]
-        },
-        {
-          "id": "static",
-          "caption": "Pin \"Colour by confidence\".",
-          "advances": "pager (‹ ›)",
-          "cards": [
+            },
             {
               "kind": "pin",
-              "place": "bl",
-              "title": "Confidence = evidence",
-              "text": "Σc grows with how often, and how surely, the cube was seen as something. Confident detections outvote shaky ones.",
+              "place": "tr",
+              "title": "Confident sightings outvote shaky ones",
+              "figureLabels": [
+                "sure \"bowl\"",
+                "shaky \"table\"",
+                "bowl",
+                "bigger confidence c = louder vote in the average",
+                "hover for the math",
+                "e_cube = Σ cᵢ eᵢ / Σ cᵢ"
+              ],
+              "readout": [
+                "total confidence {w}"
+              ],
               "interactive": {
                 "pinnedTo": "confidence",
                 "element": "Server · VoxelMap confidence toggle",
-                "behaviour": "leader line to the element; hover/focus the card to highlight it"
+                "behaviour": "leader line to the element; hover/focus the card to highlight it",
+                "liveFields": [
+                  "w"
+                ]
               }
             },
             {
               "kind": "note",
-              "place": "br",
-              "title": "Built once",
-              "text": "The VoxelMap never updates. Move an object after the scan and the robot still looks in the old place.",
+              "place": "tr",
+              "title": "Built once: if things move later, the memory is out of date",
               "source": "OK-Robot Sec. V"
             }
           ]
@@ -560,40 +395,25 @@
     },
     {
       "key": "obstacle",
-      "title": "Server · Obstacle map",
+      "title": "Obstacle map",
       "storyboardFrame": "obstacle",
       "beats": [
         {
-          "id": "flatten",
-          "caption": "Voxels flatten into 10 cm cells.",
-          "advances": "pager (‹ ›)",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "A 10 cm column is an obstacle if anything sits between floor and ceiling height.",
-              "tex": "\\mathrm{occ}(i,j)=\\exists\\,v\\in\\mathrm{col}(i,j):\\ h_f<z_v<h_c",
-              "figureLabels": [
-                "floor h_f",
-                "ceiling h_c",
-                "free · occ · unexplored"
-              ],
-              "source": "OK-Robot Sec. II-A"
-            }
-          ]
-        },
-        {
-          "id": "inflate",
-          "caption": "Pin the brown margin.",
+          "id": "all",
+          "caption": "Flattening the memory into a floor plan.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "pin",
-              "place": "mr",
-              "title": "The 20 cm margin",
-              "text": "Growing every blocked cell by 20 cm (2 cells) covers the robot's radius and turning room, so the planner can treat it as a point.",
-              "tex": "\\mathrm{blocked}=(\\mathrm{occ}\\cup\\mathrm{unexplored})\\oplus\\mathcal D_{20\\,\\mathrm{cm}}",
+              "place": "tr",
+              "title": "Anything between floor and ceiling becomes a wall, padded by 20 cm",
+              "figureLabels": [
+                "floor",
+                "ceiling",
+                "+20 cm pad",
+                "hover for the math",
+                "then grow every wall by 20 cm"
+              ],
               "source": "OK-Robot Sec. II-A",
               "interactive": {
                 "pinnedTo": "margin",
@@ -603,9 +423,8 @@
             },
             {
               "kind": "note",
-              "place": "bl",
-              "title": "Unexplored = blocked",
-              "text": "In the paper, a column with no floor and no voxels was never seen, and is treated as an obstacle too.",
+              "place": "tr",
+              "title": "Places the scan never saw are treated as walls too",
               "source": "OK-Robot Sec. II-A"
             }
           ]
@@ -618,30 +437,28 @@
       "storyboardFrame": "command",
       "beats": [
         {
-          "id": "parse",
-          "caption": "A suggestion is chosen.",
+          "id": "all",
+          "caption": "From words to a place in the room.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "token",
               "place": "tr",
-              "title": "The sentence becomes three queries",
-              "text": "The template \"Pick up A (from B) and drop it on/in C\" splits the command; each phrase is encoded on its own.",
+              "title": "The command splits into what, from where, and to where",
               "figureLabels": [
-                "A",
-                "<sot>",
-                "remote",
-                "<eot>",
-                "B",
-                "<sot>",
-                "couch",
-                "<eot>",
-                "C",
-                "<sot>",
-                "coffee",
-                "table",
-                "<eot>",
-                "each phrase → CLIP text tower → t_A, t_B, t_C"
+                "Move",
+                "object A",
+                "from",
+                "place B",
+                "to",
+                "goal C",
+                "same CLIP word encoder",
+                "t_A",
+                "t_B",
+                "t_C",
+                "hover for the math",
+                "Pick up A (from B) and drop it on/in C",
+                "each phrase → its own vector"
               ],
               "source": "OK-Robot Sec. II",
               "interactive": {
@@ -651,41 +468,41 @@
               }
             },
             {
-              "kind": "note",
-              "place": "bl",
-              "title": "Voice is this demo's addition",
-              "text": "The paper takes text. Its queries were written with GPT-4V to keep them consistent across homes.",
-              "source": "OK-Robot Sec. II-D"
-            }
-          ]
-        },
-        {
-          "id": "score",
-          "caption": "Pins A, B, C appear.",
-          "advances": "pager (‹ ›)",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "One matrix–vector product scores every voxel; the best one is where A probably is.",
-              "tex": "\\mathbf s=E\\,\\mathbf t_A,\\qquad v^\\ast=\\arg\\max_v\\ \\langle\\mathbf e_v,\\mathbf t_A\\rangle",
-              "source": "OK-Robot Sec. II-A"
-            },
-            {
               "kind": "pin",
-              "place": "mr",
-              "title": "\"A from B\" means \"A near B\"",
-              "text": "Top 10 voxels for A, top 50 for B; keep the A voxel closest to any B voxel.",
-              "tex": "a^\\ast=\\arg\\min_{a\\in\\mathcal A_{10}}\\ \\min_{b\\in\\mathcal B_{50}}\\lVert\\mathbf x_a-\\mathbf x_b\\rVert",
+              "place": "tl",
+              "title": "Every cube in memory is scored against the words; the best is the target",
               "figureLabels": [
-                "A top-10 (orange) · B top-50 (blue)",
-                "far from B"
+                "memory cubes",
+                "·",
+                "t_A",
+                "=",
+                "← go here",
+                "hover for the math",
+                "scores = E · t_A",
+                "target = argmax score"
               ],
               "source": "OK-Robot Sec. II-A",
               "interactive": {
                 "pinnedTo": "minimap",
                 "element": "Minimap",
+                "behaviour": "leader line to the element; hover/focus the card to highlight it"
+              }
+            },
+            {
+              "kind": "pin",
+              "place": "tl",
+              "title": "\"From B\" picks the match closest to B",
+              "figureLabels": [
+                "far from B",
+                "orange: best A matches · blue: B matches",
+                "hover for the math",
+                "keep the A match closest to any B match",
+                "top 10 for A × top 50 for B"
+              ],
+              "source": "OK-Robot Sec. II-A",
+              "interactive": {
+                "pinnedTo": "pinB",
+                "element": "pinB",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it"
               }
             }
@@ -695,21 +512,21 @@
     },
     {
       "key": "nav.retrieve",
-      "title": "Navigate · look up",
+      "title": "Look up",
       "storyboardFrame": "retrieve",
       "beats": [
         {
-          "id": "retrieve",
-          "caption": "\"Looking up 'remote' in my voxel memory.\"",
+          "id": "all",
+          "caption": "Finding the target in memory.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "pin",
               "place": "mr",
-              "title": "Pin A is only a destination",
-              "text": "The best voxel tells the robot where to drive. Grasping later uses a fresh camera view, which is why a coarse 5 cm map is enough.",
+              "title": "The robot looks up the best-matching cube to drive to",
+              "text": "Only a destination: grasping uses a fresh look.",
               "readout": [
-                "score ⟨e_v, t_A⟩ = {score}"
+                "match {score}"
               ],
               "source": "OK-Robot Sec. II-A",
               "interactive": {
@@ -727,53 +544,40 @@
     },
     {
       "key": "nav.stand",
-      "title": "Navigate · where to stand",
+      "title": "Where to stand",
       "storyboardFrame": "stand",
       "beats": [
         {
-          "id": "stand",
-          "caption": "\"Choosing where to stand.\"",
+          "id": "all",
+          "caption": "Choosing a spot next to the target.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "Close to the object, about 40 away so the arm has room, and off obstacles. x* minimises s.",
-              "tex": "\\begin{gathered}s=\\lVert\\mathbf x-\\mathbf x_o\\rVert+8\\big(40-\\min(\\lVert\\mathbf x-\\mathbf x_o\\rVert,40)\\big)\\\\ +8\\,s_3,\\qquad s_3=\\begin{cases}1/\\lVert\\mathbf x-\\mathbf x_{obs}\\rVert&\\lVert\\mathbf x-\\mathbf x_{obs}\\rVert\\le 30\\\\0&\\text{otherwise}\\end{cases}\\end{gathered}",
-              "figureLabels": [
-                "40",
-                "distance to object",
-                "s₁ + 8s₂",
-                "x*"
-              ],
-              "source": "OK-Robot Sec. II-A"
-            },
-            {
               "kind": "pin",
               "place": "mr",
-              "title": "The stand-point x*",
-              "readout": [
-                "to object ‖x*−x_o‖ = {d} cm",
-                "to nearest obstacle = {dobs} cm",
-                "s(x*) = {s}"
+              "title": "It parks about 40 cm away: close enough to reach, clear of furniture",
+              "figureLabels": [
+                "40",
+                "distance from object",
+                "too close: no room for the arm",
+                "best",
+                "hover for the math",
+                "s = d + 8·(40 − min(d, 40)) + 8·s₃",
+                "s₃ = 1/(gap to furniture) if ≤ 30"
               ],
+              "readout": [
+                "{d} cm from target · {dobs} cm from furniture"
+              ],
+              "source": "OK-Robot Sec. II-A (units read as cm)",
               "interactive": {
                 "pinnedTo": "stand",
                 "element": "Minimap · stand-point",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it",
                 "liveFields": [
                   "d",
-                  "dobs",
-                  "s"
+                  "dobs"
                 ]
               }
-            },
-            {
-              "kind": "note",
-              "place": "bc",
-              "title": "Units",
-              "text": "The paper prints 40 and 30 without units; read here as cm. The robot then faces along x* → x_o."
             }
           ]
         }
@@ -781,31 +585,30 @@
     },
     {
       "key": "nav.astar",
-      "title": "Navigate · A*",
+      "title": "Path",
       "storyboardFrame": "astar",
       "beats": [
         {
-          "id": "astar",
-          "caption": "\"Planning a path with A*.\"",
+          "id": "all",
+          "caption": "Planning the route.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
-              "kind": "math",
-              "place": "ml",
-              "title": "The math",
-              "text": "Expand the cell with the lowest cost-so-far plus straight-line estimate. The s₃ term makes cells near furniture cost more.",
-              "tex": "\\begin{gathered}f(n)=g(n)+h(n)\\\\ g(n')=g(n)+\\lVert n'-n\\rVert+\\lambda\\,s_3(n')\\end{gathered}",
-              "source": "OK-Robot Sec. II-A"
-            },
-            {
               "kind": "pin",
               "place": "mr",
-              "title": "This path",
-              "text": "With the s₃ cost the path stays near the middle of free space, close to a Voronoi path. The paper does not give λ.",
-              "readout": [
-                "{len} m · {expanded} cells expanded",
-                "h(n) = ‖n − x*‖ (never overestimates)"
+              "title": "A* finds the shortest route, paying extra to pass close to furniture",
+              "figureLabels": [
+                "tries the cheapest",
+                "cell first; cells near",
+                "furniture cost extra",
+                "hover for the math",
+                "f = g + h",
+                "g = distance + λ·s₃ near furniture"
               ],
+              "readout": [
+                "{len} m · {expanded} cells tried"
+              ],
+              "source": "OK-Robot Sec. II-A; A* (Hart et al. 1968)",
               "interactive": {
                 "pinnedTo": "minimap",
                 "element": "Minimap",
@@ -822,38 +625,43 @@
     },
     {
       "key": "nav.drive",
-      "title": "Navigate · drive",
+      "title": "Drive",
       "storyboardFrame": "drive",
       "beats": [
         {
-          "id": "drive",
-          "caption": "\"Driving.\" then \"Turning to face it.\"",
+          "id": "all",
+          "caption": "Driving and turning.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "pin",
               "place": "mr",
-              "title": "Follow, then face",
-              "text": "After reaching x*, the robot turns along the vector from x* to the object, so the object is in front of the arm.",
-              "tex": "\\psi^\\ast=\\operatorname{atan2}(y_o-y^\\ast,\\ x_o-x^\\ast)",
+              "title": "It drives the route, then turns to face the target",
+              "figureLabels": [
+                "stand-point",
+                "target",
+                "turn to face it,",
+                "arm toward the target",
+                "hover for the math",
+                "heading = atan2(y_o − y*, x_o − x*)"
+              ],
               "source": "OK-Robot Sec. II-A",
               "interactive": {
-                "pinnedTo": "minimap",
-                "element": "Minimap",
+                "pinnedTo": "robot",
+                "element": "robot",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it"
               }
             },
             {
               "kind": "note",
               "place": "bl",
-              "title": "No second chances",
-              "text": "The state machine is a fixed chain. Nothing checks whether a step worked.",
+              "title": "No step checks whether the last one worked",
               "figureLabels": [
-                "nav",
+                "drive",
                 "grasp",
-                "nav",
+                "drive",
                 "drop",
-                "fixed order · no error detection or retry"
+                "fixed order · nothing checks the step before"
               ],
               "source": "OK-Robot Sec. II-D"
             }
@@ -863,122 +671,32 @@
     },
     {
       "key": "nav.grasp",
-      "title": "Grasp (new scenes)",
+      "title": "Grasp",
       "storyboardFrame": "grasp",
       "beats": [
         {
-          "id": "look",
-          "caption": "Robot points its head camera at the object.",
+          "id": "all",
+          "caption": "Picking it up.",
           "advances": "follows the animation",
           "cards": [
             {
               "kind": "pin",
-              "place": "mr",
-              "title": "A fresh view",
-              "text": "One new RGB-D image from the head camera, back-projected to a point cloud. The 5 cm map is not used for grasping.",
-              "source": "OK-Robot Sec. II-B",
-              "interactive": {
-                "pinnedTo": "object",
-                "element": "Grasp panel",
-                "behaviour": "leader line to the element; hover/focus the card to highlight it"
-              }
-            }
-          ]
-        },
-        {
-          "id": "propose",
-          "caption": "Grasp candidates appear everywhere.",
-          "advances": "follows the animation",
-          "cards": [
-            {
-              "kind": "math",
               "place": "tl",
-              "title": "The math",
-              "text": "Every collision-free parallel-jaw grasp in view: position, orientation, width and a score S.",
-              "tex": "\\mathcal G=\\{g_m\\},\\qquad g=(\\mathbf p,\\ R,\\ w,\\ S)",
+              "title": "Grasps are proposed everywhere; the flattest good one on the named object wins",
               "figureLabels": [
-                "a  approach",
-                "R  orientation",
-                "p  grasp point",
-                "w  width",
-                "S  score"
+                "AnyGrasp: grasps",
+                "on everything",
+                "LangSAM mask of",
+                "the named object",
+                "hover for the math",
+                "keep g if it lands on the mask",
+                "best = argmax ( S − θ⁴/10 ), θ = tilt",
+                "then approach in shrinking steps"
               ],
-              "source": "OK-Robot Sec. II-B; AnyGrasp"
-            },
-            {
-              "kind": "note",
-              "place": "bl",
-              "title": "Geometry only",
-              "text": "AnyGrasp does not know which object you asked for. It proposes grasps on the couch and cushions too."
-            }
-          ]
-        },
-        {
-          "id": "mask",
-          "caption": "Only grasps on the target survive.",
-          "advances": "follows the animation",
-          "cards": [
-            {
-              "kind": "token",
-              "place": "ml",
-              "title": "\"remote\" → a mask",
-              "text": "Text finds a box, SAM turns it into a mask in this image.",
-              "figureLabels": [
-                "[CLS]",
-                "remote",
-                "[SEP]",
-                "Grounding DINO",
-                "image ⇄ text attention",
-                "SAM",
-                "M_q",
-                "BERT WordPiece tokens, not CLIP BPE"
-              ],
-              "source": "OK-Robot Sec. II-B",
-              "interactive": {
-                "pinnedTo": "object",
-                "element": "Grasp panel",
-                "behaviour": "leader line to the element; hover/focus the card to highlight it"
-              }
-            },
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "Project each grasp point into the image; keep it only if it lands on the mask.",
-              "tex": "\\mathcal G_q=\\{g\\in\\mathcal G:\\ M_q[\\pi(\\mathbf p_g)]=1\\},\\quad \\pi(\\mathbf p)=\\tfrac{1}{p_z}K\\mathbf p",
-              "source": "OK-Robot Sec. II-B"
-            }
-          ]
-        },
-        {
-          "id": "pick",
-          "caption": "The best grasp is chosen.",
-          "advances": "follows the animation",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "θ: angle between the grasp normal and the floor normal. Horizontal grasps tolerate hand-eye calibration error better.",
-              "tex": "g^\\ast=\\arg\\max_{g\\in\\mathcal G_q}\\Big(S_g-\\frac{\\theta_g^4}{10}\\Big)",
-              "figureLabels": [
-                "θ",
-                "floor normal",
-                "grasp normal",
-                "penalty θ⁴/10",
-                "90°",
-                "0°"
-              ],
-              "source": "OK-Robot Sec. II-B"
-            },
-            {
-              "kind": "pin",
-              "place": "mr",
-              "title": "The chosen grasp",
               "readout": [
-                "S = {S} · θ = {theta}°",
-                "score = {final}"
+                "score {S} · tilt {theta}° → {final}"
               ],
+              "source": "OK-Robot Sec. II-B; AnyGrasp; LangSAM",
               "interactive": {
                 "pinnedTo": "object",
                 "element": "Grasp panel",
@@ -989,41 +707,6 @@
                   "final"
                 ]
               }
-            },
-            {
-              "kind": "note",
-              "place": "bc",
-              "title": "Hardest step",
-              "text": "Manipulation errors were the largest share: 25% in cluttered homes, 13% after clean-up. Flat, translucent and slippery objects were the hard cases.",
-              "source": "OK-Robot Sec. III-C/D"
-            }
-          ]
-        },
-        {
-          "id": "approach",
-          "caption": "Gripper moves in.",
-          "advances": "follows the animation",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "Waypoints along the approach vector a, in shrinking steps so light objects are not knocked over.",
-              "tex": "\\langle\\mathbf p-0.2\\mathbf a,\\ \\mathbf p-0.08\\mathbf a,\\ \\mathbf p-0.04\\mathbf a,\\ \\mathbf p\\rangle",
-              "figureLabels": [
-                "−0.2a",
-                "−0.08a",
-                "−0.04a",
-                "p"
-              ],
-              "source": "OK-Robot Sec. II-B"
-            },
-            {
-              "kind": "note",
-              "place": "bl",
-              "title": "Then",
-              "text": "Close the gripper under closed-loop control, lift, retract, and rotate the wrist to tuck the object over the base.",
-              "source": "OK-Robot Sec. II-B"
             }
           ]
         }
@@ -1031,78 +714,34 @@
     },
     {
       "key": "nav.drop",
-      "title": "Drop (new scenes)",
+      "title": "Drop",
       "storyboardFrame": "drive",
       "beats": [
         {
-          "id": "frame",
-          "caption": "At C: segment the target.",
+          "id": "all",
+          "caption": "Letting go.",
           "advances": "follows the animation",
           "cards": [
             {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "LangSAM masks C in a fresh point cloud, re-expressed with x forward, z up, robot at the origin, floor at z = 0.",
-              "tex": "\\begin{gathered}P_a=\\{R(\\mathbf p-\\mathbf o):\\ \\mathbf p\\in P\\cap M_C\\}\\\\ R\\,\\mathbf n_{\\mathrm{floor}}=\\mathbf e_z\\end{gathered}",
-              "figureLabels": [
-                "x fwd",
-                "z = floor normal",
-                "target points",
-                "floor z = 0"
-              ],
-              "source": "OK-Robot Sec. II-C"
-            },
-            {
               "kind": "pin",
               "place": "mr",
-              "title": "Pin C",
-              "text": "The drop target can be a container (bin, sink, bag), not just a flat table.",
-              "source": "OK-Robot Sec. II-C",
-              "interactive": {
-                "pinnedTo": "pinC",
-                "element": "Pin C (minimap / grasp panel)",
-                "behaviour": "leader line to the element; hover/focus the card to highlight it"
-              }
-            }
-          ]
-        },
-        {
-          "id": "height",
-          "caption": "Compute the drop point.",
-          "advances": "follows the animation",
-          "cards": [
-            {
-              "kind": "math",
-              "place": "tl",
-              "title": "The math",
-              "text": "x_m, y_m are medians (robust to stray mask points). Height: 0.2 m above the near half, within a 20 cm strip.",
-              "tex": "\\begin{gathered}z_{\\max}=0.2+\\max\\{z:\\ 0\\le x\\le x_m,\\\\ |y-y_m|<0.1\\}\\end{gathered}",
+              "title": "It finds the middle of the target and lets go 20 cm above its near edge",
               "figureLabels": [
-                "x_m",
-                "y_m",
-                "+0.2 m",
-                "z_max",
-                "top view",
-                "side view"
+                "middle of target (medians)",
+                "+20 cm",
+                "let go",
+                "hover for the math",
+                "x_m, y_m = medians of target points"
               ],
-              "source": "OK-Robot Sec. II-C"
-            },
-            {
-              "kind": "pin",
-              "place": "mr",
-              "title": "Drop point",
               "readout": [
-                "x_m = {xm} m · y_m = {ym} m",
-                "open gripper at z = {zmax} m"
+                "drop at z = {zmax} m"
               ],
+              "source": "OK-Robot Sec. II-C",
               "interactive": {
                 "pinnedTo": "pinC",
                 "element": "Pin C (minimap / grasp panel)",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it",
                 "liveFields": [
-                  "xm",
-                  "ym",
                   "zmax"
                 ]
               }
@@ -1117,33 +756,33 @@
       "storyboardFrame": "result",
       "beats": [
         {
-          "id": "result",
-          "caption": "Success or failure card.",
+          "id": "all",
+          "caption": "How it went.",
           "advances": "pager (‹ ›)",
           "cards": [
             {
               "kind": "pin",
               "place": "mr",
-              "title": "Why runs fail",
-              "text": "The three leading causes across all home trials.",
-              "readout": [
-                "wrong object retrieved   9.3%",
-                "hard grasp pose          8.0%",
-                "robot hardware           7.5%"
+              "title": "Why real runs fail",
+              "figureLabels": [
+                "wrong object",
+                "9.3%",
+                "hard grasp",
+                "8%",
+                "hardware",
+                "7.5%"
               ],
               "source": "OK-Robot Sec. III-D",
               "interactive": {
                 "pinnedTo": "resultcard",
                 "element": "Result card",
-                "behaviour": "leader line to the element; hover/focus the card to highlight it",
-                "liveFields": []
+                "behaviour": "leader line to the element; hover/focus the card to highlight it"
               }
             },
             {
               "kind": "note",
               "place": "tl",
-              "title": "Try the static map",
-              "text": "Shuffle the room after scanning, then send a command: the memory still points to where things used to be.",
+              "title": "Rearrange the room, then ask again: the memory still points to the old spots",
               "source": "OK-Robot Sec. V"
             }
           ]
@@ -1156,22 +795,12 @@
       "clutter": [
         6,
         95
-      ],
-      "phone": [
-        88,
-        86
       ]
     },
     "scan": {
       "phone-depth": [
         88,
         70
-      ]
-    },
-    "upload": {
-      "phone-caption": [
-        86,
-        80
       ]
     },
     "detect": {
@@ -1224,6 +853,10 @@
       "minimap": [
         8,
         17
+      ],
+      "pinB": [
+        8,
+        17
       ]
     },
     "retrieve": {
@@ -1245,9 +878,9 @@
       ]
     },
     "drive": {
-      "minimap": [
-        9,
-        17
+      "robot": [
+        50,
+        60
       ],
       "pinC": [
         18,
