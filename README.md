@@ -30,7 +30,7 @@ npm run preview     # serve the built file locally
 
 Arya's cards float over the stage (screens ≥ 1024 px wide), next to the components they explain, with a leader line from each pin card to its element. Under 1024 px they fall back to the explainer sheet. Only `src/data/overlays.js` needs editing; `src/OverlayCards.jsx` renders it. See `docs/HANDOVER.md` for the layout rules.
 
-- **Scene keys:** stages (`overview`, `enter`, `scan`, `upload`, `command`, `result`), server steps (`detect` … `obstacle`), nav phases (`nav.retrieve`, `nav.stand`, `nav.astar`, `nav.drive`, `nav.grasp`, `nav.drop`). The scan's second beat (`saved`) shows after recording stops.
+- **Scene keys:** stages (`overview`, `enter`, `scan`, `command`, `result`), server steps (`detect` … `obstacle`), nav phases (`nav.retrieve`, `nav.stand`, `nav.astar`, `nav.drive`, `nav.grasp`, `nav.drop`). The scan's second beat (`saved`) shows after recording stops, through the upload.
 - **Beats:** paged with ‹ › in the floating "Up close" control (top right). `scan`, `nav.grasp` and `nav.drop` follow the animation instead (grasp beats map to look / propose / mask / pick / approach in order).
 - **Math:** `tex` is rendered by KaTeX as MathML (no fonts bundled).
 - **Captions:** `{A}`, `{B}`, `{C}` become the current command's words. The storyboard's `'remote'` / `"remote"` is swapped for the live query too.

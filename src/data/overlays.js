@@ -4,7 +4,7 @@
 //   * Each card's title is one plain line saying what is happening in the scene right now.
 //   * The math is drawn as a picture. Hovering (or tapping) the picture reveals the formula behind it.
 //   * Card text is optional and short; readouts use {field} placeholders filled by fields() in OverlayCards.jsx.
-// Keys: stage ('enter','scan','upload','command','result'), server step ('detect','segment','embed','voxel','obstacle'),
+// Keys: stage ('enter','scan','command','result'), server step ('detect','segment','embed','voxel','obstacle'),
 // nav phase ('nav.retrieve','nav.stand','nav.astar','nav.drive','nav.grasp','nav.drop'). 'overview' is not shown.
 // Anchors used (all exist in UI.jsx / anchors.js): clutter phone-depth phone-caption box label swaps mask crop voxel
 // confidence margin chip minimap pinA pinC stand object resultcard robot.
@@ -84,17 +84,19 @@ const FIG = {
   fails: fig(240, 58, bars([['wrong object', 9.3, C.clip], ['hard grasp', 8.0, C.grasp], ['hardware', 7.5, '#8b98a5']], 10, 84, 110)),
 };
 
+const SCAN_FRAME = { kind: 'pin', place: 'mr', title: 'Every frame stores colour, depth and where the phone was', pin: { anchor: 'phone-depth' }, svg: FIG.frame, readout: ['frame {k} of {n} · depth {dmin}–{dmax} m'], src: 'OK-Robot Sec. II-A' };
 export const OVERLAYS = [
  { key: 'overview', title: 'The house', beats: [{ id: 'all', caption: 'Opening (not shown in the app).', cards: [
    { kind: 'note', place: 'tr', title: 'Move an object you name, in a home the robot has never seen', text: 'No training on the home: only off-the-shelf models.', src: 'OK-Robot Sec. II' } ] }] },
 
 
- { key: 'scan', title: 'Recording the room', beats: [{ id: 'all', caption: 'One phone video is all the robot will ever know about this room.', cards: [
-   { kind: 'pin', place: 'mr', title: 'Every frame stores colour, depth and where the phone was', pin: { anchor: 'phone-depth' }, svg: FIG.frame, readout: ['frame {k} of {n} · depth {dmin}–{dmax} m'], src: 'OK-Robot Sec. II-A' },
-   { kind: 'note', place: 'bl', title: 'Film the floor too: unseen floor later counts as a wall', src: 'OK-Robot Sec. II-A' } ] }] },
-
- { key: 'upload', title: 'Upload', beats: [{ id: 'all', caption: 'The video goes to a GPU computer.', cards: [
-   { kind: 'note', place: 'tl', title: 'A GPU computer turns the video into a 3D memory in under 5 minutes', text: 'From a new home to the first finished task: under 10 minutes.', src: 'OK-Robot Sec. II-D' } ] }] },
+ { key: 'scan', title: 'Recording the room', beats: [
+   { id: 'record', caption: 'One phone video is all the robot will ever know about this room.', cards: [
+     SCAN_FRAME,
+     { kind: 'note', place: 'bl', title: 'Film the floor too: unseen floor later counts as a wall', src: 'OK-Robot Sec. II-A' } ] },
+   { id: 'saved', caption: 'The video goes to a GPU computer.', cards: [
+     SCAN_FRAME,
+     { kind: 'note', place: 'tl', title: 'A GPU computer turns the video into a 3D memory in under 5 minutes', text: 'From a new home to the first finished task: under 10 minutes.', src: 'OK-Robot Sec. II-D' } ] }] },
 
  { key: 'detect', title: 'OWL-ViT', beats: [{ id: 'all', caption: 'Finding objects in every frame.', cards: [
    { kind: 'pin', place: 'tr', title: 'Every patch of the image guesses a box and what it might be', pin: { anchor: 'box' }, svg: FIG.patches, readout: ['{label} · score {score}'], src: 'OWL-ViT (Minderer et al. 2022)' },
@@ -163,7 +165,7 @@ export const FRAME_PINS = {
   result: { resultcard: [44, 88] },
 };
 // Storyboard-only: which captured frame each scene uses.
-export const FRAMES = { overview: 'house', enter: 'meet', scan: 'scan', upload: 'upload', detect: 'detect', segment: 'segment', embed: 'embed', voxel: 'voxel', obstacle: 'obstacle', command: 'command', 'nav.retrieve': 'retrieve', 'nav.stand': 'stand', 'nav.astar': 'astar', 'nav.drive': 'drive', 'nav.grasp': 'grasp', 'nav.drop': 'drive', result: 'result' };
+export const FRAMES = { overview: 'house', enter: 'meet', scan: 'scan', detect: 'detect', segment: 'segment', embed: 'embed', voxel: 'voxel', obstacle: 'obstacle', command: 'command', 'nav.retrieve': 'retrieve', 'nav.stand': 'stand', 'nav.astar': 'astar', 'nav.drive': 'drive', 'nav.grasp': 'grasp', 'nav.drop': 'drive', result: 'result' };
 
 // Each scene also carries its storyboard frame name (read by scripts/recap.mjs and the storyboard).
 OVERLAYS.forEach(o => { o.frame = FRAMES[o.key]; });

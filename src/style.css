@@ -329,13 +329,13 @@ button{font:inherit;cursor:pointer;color:inherit}
 .roompanel .buildbtn[data-tip]::after{left:auto;right:0}
 .profile:hover,.profile:focus-within{z-index:26}
 
-@media (max-width:599px){.app.stage-enter .bottom,.app.stage-scan .bottom,.app.stage-upload .bottom,.app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom,.app.has-profile.stage-upload .bottom{top:96px;bottom:auto;left:10px;right:10px;width:auto;transform:none}.app.stage-enter .chat,.app.stage-scan .chat,.app.stage-upload .chat{font-size:14px}}
+@media (max-width:599px){.app.stage-enter .bottom,.app.stage-scan .bottom,.app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom{top:96px;bottom:auto;left:10px;right:10px;width:auto;transform:none}.app.stage-enter .chat,.app.stage-scan .chat{font-size:14px}}
 
 /* Chat placement responds to the 3D view's own width (not the window), so it never gets squeezed. */
-.app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom,.app.has-profile.stage-upload .bottom{left:300px;right:290px;width:auto;transform:none}
+.app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom{left:300px;right:290px;width:auto;transform:none}
 @container stage (max-width: 980px){
-  .app.stage-enter .bottom,.app.stage-scan .bottom,.app.stage-upload .bottom,
-  .app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom,.app.has-profile.stage-upload .bottom{top:110px;bottom:auto;left:16px;right:16px;width:auto;transform:none;max-width:640px;margin:0 auto}
+  .app.stage-enter .bottom,.app.stage-scan .bottom,
+  .app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom{top:110px;bottom:auto;left:16px;right:16px;width:auto;transform:none;max-width:640px;margin:0 auto}
 }
 @container stage (max-width: 760px){
   .app.has-profile .bottom{left:12px;right:12px;width:auto;transform:none}
@@ -346,8 +346,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .chat span{min-width:0}.chat{min-width:min(100%,280px)}
 
 /* Record/upload steps: speech sits in the free space at the top, clear of the profile card and phone */
-.app.stage-enter .bottom,.app.stage-scan .bottom,.app.stage-upload .bottom,.app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom,.app.has-profile.stage-upload .bottom{top:104px;bottom:auto;left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 32px))}
-@media (max-width:599px){.app.stage-enter .bottom,.app.stage-scan .bottom,.app.stage-upload .bottom{top:96px;left:12px;transform:none;width:calc(100% - 24px)}.app.stage-enter .chat,.app.stage-scan .chat,.app.stage-upload .chat{font-size:14px}}
+.app.stage-enter .bottom,.app.stage-scan .bottom,.app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom{top:104px;bottom:auto;left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 32px))}
+@media (max-width:599px){.app.stage-enter .bottom,.app.stage-scan .bottom{top:96px;left:12px;transform:none;width:calc(100% - 24px)}.app.stage-enter .chat,.app.stage-scan .chat{font-size:14px}}
 .chat span{min-width:0}
 
 /* ---------- concept overlays (src/concepts/) ---------- */
@@ -502,13 +502,13 @@ button{font:inherit;cursor:pointer;color:inherit}
 
 /* ---------- bigger, centred phone while recording / uploading (desktop) ---------- */
 @media (min-width:1024px){
-  .app.stage-enter,.app.stage-scan,.app.stage-upload{--chatw:clamp(260px,calc(100% - 296px - 420px),420px)}
-  .app.stage-enter .phonewrap,.app.stage-scan .phonewrap,.app.stage-upload .phonewrap{right:auto;left:calc(296px + var(--chatw) + 24px);transform:rotate(-2deg);transform-origin:bottom center;bottom:calc(10px + var(--sheet))}
-  .app.stage-enter .phone,.app.stage-scan .phone,.app.stage-upload .phone{height:min(570px,calc(100vh - 190px));width:calc(min(570px,calc(100vh - 190px)) * .49)}
-  .app.stage-enter .phonewrap .hand,.app.stage-scan .phonewrap .hand,.app.stage-upload .phonewrap .hand{display:none}
+  .app.stage-enter,.app.stage-scan{--chatw:clamp(260px,calc(100% - 296px - 420px),420px)}
+  .app.stage-enter .phonewrap,.app.stage-scan .phonewrap{right:auto;left:calc(296px + var(--chatw) + 24px);transform:rotate(-2deg);transform-origin:bottom center;bottom:calc(10px + var(--sheet))}
+  .app.stage-enter .phone,.app.stage-scan .phone{height:min(570px,calc(100vh - 190px));width:calc(min(570px,calc(100vh - 190px)) * .49)}
+  .app.stage-enter .phonewrap .hand,.app.stage-scan .phonewrap .hand{display:none}
   /* dialog sits at the bottom, right next to the profile card, so who-is-talking reads as one unit */
-  .app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom,.app.has-profile.stage-upload .bottom{top:auto;right:auto;left:296px;transform:none;width:var(--chatw);max-width:none;margin:0;bottom:calc(16px + var(--sheet))}
-  .app.stage-enter .chat,.app.stage-scan .chat,.app.stage-upload .chat{border-bottom-left-radius:4px}
+  .app.has-profile.stage-enter .bottom,.app.has-profile.stage-scan .bottom{top:auto;right:auto;left:296px;transform:none;width:var(--chatw);max-width:none;margin:0;bottom:calc(16px + var(--sheet))}
+  .app.stage-enter .chat,.app.stage-scan .chat{border-bottom-left-radius:4px}
 }
 
 .pointer.right{translate:0 -50%;flex-direction:column-reverse;align-items:flex-start;gap:4px}.pointer.right span{font-size:12px;padding:4px 9px}.pointer.right svg{transform:scaleX(-1)}.pointer.right svg{animation:pointjabr .9s ease-in-out infinite}

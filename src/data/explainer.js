@@ -35,20 +35,13 @@ export const EXPLAIN = {
   scan: {
     title: 'Scanning the home',
     body: [
-      'OK-Robot does not explore a new home by itself. Instead, a person scans the home once by walking through it with an iPhone running the Record3D app, which takes under a minute per room.',
-      'Record3D captures a 3D video. Each frame combines a colour image, a depth image from the phone\'s LiDAR sensor, and the phone\'s pose, meaning its position and orientation, as estimated by ARKit. Together these form a [[concept:depth|posed RGB-D frame]]. Because every pixel has a depth and every frame has a known pose, each pixel can later be placed at a specific point in the room. The phone in this demo displays the depth as a live heat map.',
-      'A good scan covers the floor as well as the objects and the furniture they rest on. The robot plans its routes on a map built from this scan and treats any area the scan missed as impassable.',
-      'The scan is the robot\'s only knowledge of the home. The map is built once and never updated, so a room that changes substantially must be scanned again.',
+      'The robot does not explore a new home by itself. Instead, a person scans the home once by walking through it with an iPhone running the Record3D app, which takes under a minute per room.',
+      'Record3D captures a 3D video. Each frame combines a colour image, a depth image from the phone\'s LiDAR sensor, and the phone\'s pose (position and orientation), as estimated by ARKit. Together these form a [[concept:depth|posed RGB-D frame]]. Because every pixel has a depth and every frame has a known pose, each pixel can later be placed at a specific point in the room. The phone in this demo displays the depth as a live heat map.',
+      'The scan must cover the floor as well as the objects and the furniture they rest on. The robot plans its routes on a map built from this scan and treats any area the scan missed as impassable. The map is static, i.e. built once before deployment and not updated online, so a room that changes substantially must be scanned again.',
+      'Once recording stops, the phone sends the frames and their poses to a workstation, which runs the vision models; the phone itself does no processing. The authors report that this processing takes under five minutes, and that the entire setup, from arriving in a new home to completing the first task, takes under ten. The following sections explain each processing step.',
     ],
     concepts: ['depth'],
-    facts: [['Keyframes used here', '24'], ['Image size here', '320 × 240'], ['Per frame', 'RGB + depth + pose'], ['Processing in the app', 'None']],
-  },
-  upload: {
-    title: 'Processing the scan',
-    body: [
-      'The phone itself does no processing. The recorded frames and their poses are transferred to a workstation, where the vision models run. In the paper, this processing takes under five minutes, and the entire setup, from arriving in a new home to completing the first task, takes under ten.',
-      'In this demo, the phone uploads the recording with a single tap. In the paper, the Record3D file is exported and copied to the workstation as a separate step.',
-    ],
+    // facts: [['Keyframes used here', '24'], ['Image size here', '320 × 240'], ['Per frame', 'RGB + depth + pose'], ['Processing in the app', 'None']],
   },
   detect: {
     title: 'Detecting objects with OWL-ViT',

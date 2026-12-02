@@ -12,7 +12,7 @@ import * as S from './sim/sim.js';
 
 const HOUSE_C = [ROOM_W / 2, 0, ROOM_D / 2]; // one studio at the origin
 function houseBounds() { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const r of ROOMS) { x0 = Math.min(x0, r.offset[0]); z0 = Math.min(z0, r.offset[1]); x1 = Math.max(x1, r.offset[0] + ROOM_W); z1 = Math.max(z1, r.offset[1] + ROOM_D); } return { c: [(x0 + x1) / 2, 0, (z0 + z1) / 2], span: Math.max(x1 - x0, z1 - z0) }; }
-const ROOM_STAGES = ['enter', 'scan', 'upload', 'command', 'result'];
+const ROOM_STAGES = ['enter', 'scan', 'command', 'result'];
 const A_COL = '#f28c28', B_COL = '#3b82f6', C_COL = '#9b5de5';
 
 function faceFor(it, items) {
@@ -165,14 +165,14 @@ function Markers() {
 // ---------- keyframe capture: RGB, depth and object-ID passes from the scan camera ----------
 function Capture() {
   const { gl, scene } = useThree();
-  const stage = useStore(s => s.stage); const roomId = useStore(s => s.roomId);
+  const stage = useStore(s => s.stage); const roomId = useStore(s => s.roomId); const phase = useStore(s => s.scanPhase);
   const st = useRef({ i: 0, t: 0, images: [] });
-  useEffect(() => { if (stage === 'scan') st.current = { i: 0, t: 0, images: [] }; }, [stage]);
+  useEffect(() => { if (stage === 'scan' && phase === 'record') st.current = { i: 0, t: 0, images: [] }; }, [stage, phase]);
   const pv = useRef({ t: 0 });
   useFrame((_, dt) => {
     pv.current.t += dt;
     if (live.phoneCanvas && roomId && ['enter', 'scan', 'command', 'result'].includes(stage) && pv.current.t > 0.1) { pv.current.t = 0; livePreview(gl, scene, roomById(roomId), live.phoneCanvas); }
-    if (stage !== 'scan') return;
+    if (stage !== 'scan' || phase !== 'record') return; // only while filming
     const room = ROOMS.find(r => r.id === roomId); const s = st.current;
     const dur = 7.5; s.t = Math.min(dur, s.t + dt);
     live.yaw = room.character.yaw + (s.t / dur) * Math.PI * 2; live.pitch = -0.32;

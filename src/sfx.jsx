@@ -97,11 +97,12 @@ export function watch() {
     if (s.povFx && !p.povFx) { const v = povOf(s); v === 'char' ? SFX.eyesClose() : SFX.crtOn(); }
     if (!s.povFx && p.povFx && s.stage !== 'overview') { const v = povOf(s); v === 'char' ? SFX.eyesOpen() : SFX.crtOff(); }
     // recording and upload
-    if (s.stage === 'scan' && p.stage !== 'scan') { SFX.recStart(); lastFrame = 0; }
-    if (s.stage === 'scan') { const k = Math.floor((s.scanProgress || 0) * 24); if (k > lastFrame) { lastFrame = k; SFX.shutter(); } }
-    if (s.stage === 'upload' && p.stage === 'scan') SFX.recStop();
-    if (s.uploading && !p.uploading) SFX.upload();
-    if (s.stage === 'server' && p.stage === 'upload') SFX.uploaded();
+    const rec = x => x.stage === 'scan' && x.scanPhase === 'record';
+    if (rec(s) && !rec(p)) { SFX.recStart(); lastFrame = 0; }
+    if (rec(s)) { const k = Math.floor((s.scanProgress || 0) * 24); if (k > lastFrame) { lastFrame = k; SFX.shutter(); } }
+    if (s.stage === 'scan' && s.scanPhase === 'saved' && rec(p)) SFX.recStop();
+    if (s.stage === 'scan' && s.scanPhase === 'uploading' && !(p.stage === 'scan' && p.scanPhase === 'uploading')) SFX.upload();
+    if (s.stage === 'server' && p.stage === 'scan' && p.scanPhase === 'uploading') SFX.uploaded();
     if (s.stage === 'server' && p.stage === 'server' && s.serverStep !== p.serverStep) SFX.serverStep();
     // command
     if (s.chip && s.chip !== p.chip) SFX.chip();
@@ -115,7 +116,7 @@ export function watch() {
     if (s.navGate && !p.navGate) SFX.stepDone();
     if (s.stage === 'result' && p.stage !== 'result') (s.result?.ok ? SFX.success : SFX.fail)();
     // jumping back with the stepper
-    const order = ['overview', 'enter', 'scan', 'upload', 'server', 'command', 'nav', 'result'];
+    const order = ['overview', 'enter', 'scan', 'server', 'command', 'nav', 'result'];
     if (order.indexOf(s.stage) < order.indexOf(p.stage) && s.stage !== 'overview' && !(p.stage === 'result' && s.stage === 'command')) SFX.back();
   });
 }

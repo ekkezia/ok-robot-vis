@@ -14,7 +14,7 @@ live.keys = new Set();
 function useDragLook() {
   const drag = useRef(null);
   const st = () => useStore.getState(); const navCam = () => st().stage === 'nav' && st().navView !== 'orbit';
-  const can = () => (FP.concat('upload').includes(st().stage) || navCam()) && !st().build;
+  const can = () => (FP.includes(st().stage) || (st().stage === 'scan' && st().scanPhase !== 'record') || navCam()) && !st().build;
   return {
     onPointerDown: e => { if (!can() || e.target.tagName !== 'CANVAS') return; drag.current = [e.clientX, e.clientY]; },
     onPointerMove: e => { if (!drag.current) return; const [x, y] = drag.current; const dx = (e.clientX - x), dy = (e.clientY - y); drag.current = [e.clientX, e.clientY];

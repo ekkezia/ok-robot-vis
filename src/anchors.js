@@ -8,7 +8,7 @@ export function anchorList(s) {
   if (s.stage === 'overview' && !s.build) for (const r of ROOMS) out.push({ id: 'ch-' + r.id, kind: 'tag', room: r, pos: [r.offset[0] + charPos(r)[0], 2.05, r.offset[1] + charPos(r)[1]] });
   const { scan, retrieval, chip, roomId } = s;
   // Green "Robot" marker above the robot (hidden in nav: we are looking through its camera then)
-  if (roomId && !s.build && ['enter', 'scan', 'upload', 'command', 'result'].includes(s.stage)) {
+  if (roomId && !s.build && ['enter', 'scan', 'command', 'result'].includes(s.stage)) {
     const r = ROOMS.find(x => x.id === roomId); const rb = live.robot[roomId] || { x: r.dock[0], z: r.dock[1] };
     out.push({ id: 'robot-' + roomId, kind: 'robot', pos: [r.offset[0] + rb.x, (live.beaconTop?.[roomId] ?? 2.1) + 0.02, r.offset[1] + rb.z] }); // right on top of the beacon
   }

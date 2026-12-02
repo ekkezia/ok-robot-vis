@@ -21,16 +21,15 @@ export function overlayKey(s) {
   if (s.build || s.stage === 'overview') return null; // no overlay cards on the house (home) screen
   if (s.stage === 'server') return s.serverStep;
   if (s.stage === 'nav') { const p = s.nav?.phase; if (!p) return 'nav.retrieve'; return 'nav.' + (p === 'face' ? 'drive' : p === 'done' ? 'drop' : p); }
-  if (s.stage === 'upload' && !s.uploading) return 'scan'; // recording just stopped: the scan's "saved" beat
   return s.stage;
 }
-// Beats that follow the animation instead of the pager (grasp/drop sub-steps, scan → saved).
+// Beats that follow the animation instead of the pager (grasp/drop sub-steps, scan: record → saved/uploading).
 function autoBeat(key, s) {
   const t = s.navProg || 0;
   if ((key === 'nav.grasp' || key === 'nav.drop') && !s.nav?.head) return 0;
   if (key === 'nav.grasp') return [0, 0.15, 0.33, 0.5, 0.62].filter(x => t >= x).length - 1;
   if (key === 'nav.drop') return t >= 0.3 ? 1 : 0;
-  if (key === 'scan') return s.stage === 'upload' ? 1 : 0;
+  if (key === 'scan') return s.scanPhase === 'record' ? 0 : 1;
   return null;
 }
 
@@ -54,7 +53,7 @@ function lastDepth(scan) {
 function fields(key, s) {
   const scan = s.scan; const nav = s.nav || {};
   switch (key) {
-    case 'scan': { const d = live.depthStats; if (s.stage === 'upload') { const e = lastDepth(scan); return { k: S.KF, n: S.KF, dmin: f2(e?.dmin), dmax: f2(e?.dmax), w: S.IMG_W, h: S.IMG_H }; } return { k: Math.min(S.KF, Math.round((s.scanProgress || 0) * S.KF)), dmin: f2(d?.dmin), dmax: f2(d?.dmax), n: S.KF, w: S.IMG_W, h: S.IMG_H }; }
+    case 'scan': { const d = live.depthStats; if (s.scanPhase !== 'record') { const e = lastDepth(scan); return { k: S.KF, n: S.KF, dmin: f2(e?.dmin), dmax: f2(e?.dmax), w: S.IMG_W, h: S.IMG_H }; } return { k: Math.min(S.KF, Math.round((s.scanProgress || 0) * S.KF)), dmin: f2(d?.dmin), dmax: f2(d?.dmax), n: S.KF, w: S.IMG_W, h: S.IMG_H }; }
     case 'detect': case 'segment': {
       if (!scan) return {}; const fi = s.viewFrame || 0; const f = scan.frames[fi]; const img = scan.images[fi];
       const det = f?.detections.slice().sort((a, b) => b.score - a.score)[0];

@@ -6,12 +6,12 @@ Last session: 30 Nov 2026. Read this, then `README.md`, before changing anything
 OK-Robot Vis: an interactive, simulated explainer of the OK-Robot paper (Liu et al., NYU + AI at Meta, 2024, arXiv 2401.12202) for NYU ROB-GY 6203 Robot Perception. Group project: Kezia (owner, repo `ekkezia/ok-robot-vis`) and Arya (writes the overlay card content in `src/data/overlays.js`).
 Stack: Vite + React + react-three-fiber + zustand, single-file build (`vite-plugin-singlefile`), KaTeX for math (MathML output). GitHub Actions deploys (`.github/workflows/deploy.yml`).
 
-Flow (stepper): **House → Meet → Scan → Upload → Server (detect, segment, embed, voxel, obstacle) → Command → Navigate (retrieve, stand, astar, drive, grasp, drop) → Result**. All perception is simulated from scene ground truth plus noise (`src/sim/sim.js`).
+Flow (stepper): **House → Meet → Scan & upload (phases `record` → `saved` → `uploading`, `scanPhase` in the store) → Server (detect, segment, embed, voxel, obstacle) → Command → Navigate (retrieve, stand, astar, drive, grasp, drop) → Result**. All perception is simulated from scene ground truth plus noise (`src/sim/sim.js`).
 
 ## Which file to edit
 | You want to change | Edit | Notes |
 |---|---|---|
-| Sidebar text per step ("How it works") | `src/data/explainer.js` | `[[concept:ID\|text]]` links a deep dive; `concepts: [...]` adds "Go deeper" chips; `facts` is a key/value list. Keys: `overview build enter scan upload detect segment embed voxel obstacle command nav result`. |
+| Sidebar text per step ("How it works") | `src/data/explainer.js` | `[[concept:ID\|text]]` links a deep dive; `concepts: [...]` adds "Go deeper" chips; `facts` is a key/value list. Keys: `overview build enter scan detect segment embed voxel obstacle command nav result`. |
 | Deep-dive interactive pop-ups (ViT, OWL-ViT, SAM, CLIP, back-projection, A*) | `src/concepts/*.jsx` + register in `src/concepts/index.js` | Copy `_Template.jsx`; see `src/concepts/README.md`. |
 | Overlay cards over the live view | `src/data/overlays.js` (content only) | See "Overlay system" below. |
 | Live numbers inside overlay cards (`{field}`) | `fields()` in `src/OverlayCards.jsx` | One `case` per scene key. |
@@ -48,9 +48,9 @@ The four rooms (kitchen, living room, bedroom, office) and four characters were 
 2. Overlay cards moved out of the sidebar onto the stage (were wrongly put in the explainer earlier), with slots, leader lines, fold/hide, collision rules.
 3. Stepper steps are clickable to go back (`canGo` / `goStage` in `store.js`; only earlier steps whose data exist). Resets the robot when leaving Navigate. Stepper stays above the server screen. On phones the step name is a `<select>`.
 4. Robot POV: minimap grows (~340×272), glows/pulses 3×, gets a "Robot's map · live" label, after the "You are now the robot" flash.
-5. Green bobbing "Robot" marker above the robot in Meet/Scan/Upload/Command/Result.
+5. Green bobbing "Robot" marker above the robot in Meet/Scan/Command/Result.
 6. Welcome card ("OK-Robot Vis", interactive simulation, 3 steps, call to action) and bouncing arrows + "Tap to start" on every room tag.
-7. Desktop Meet/Scan/Upload: bigger phone (up to 570 px tall), dialog box moved to the bottom next to the profile card, phone to its right; red "Tap to record" and cyan "Tap to upload" arrows that track the buttons (`PhonePointers` in `UI.jsx`).
+7. Desktop Meet/Scan (all phases): bigger phone (up to 570 px tall), dialog box moved to the bottom next to the profile card, phone to its right; red "Tap to record" and cyan "Tap to upload" arrows that track the buttons (`PhonePointers` in `UI.jsx`).
 8. KLT-style welcome screen (`Welcome` in `UI.jsx`, `welcome` flag in `store.js`): kicker, serif title "OK-Robot Vis" (Source Serif 4), subtitle, 3 steps, **Begin** + **GitHub** (`GITHUB_URL` in `UI.jsx` → github.com/ekkezia/ok-robot-vis), key hints. Enter/Space/Esc closes it. After it, a compact "Pick a room" card with Build, About (reopens the welcome) and a GitHub icon.
 9. House view now orbits / zooms / pans (drei `OrbitControls` on the orthographic camera in `CameraRig`, `Scene.jsx`; arrow keys still pan; clicks after a drag don't open a room). Build mode keeps the fixed framed camera.
 10. No overlay cards on the house (home) screen (`overlayKey()` returns null for `overview`; its entry in overlays.js is unused for now).
@@ -67,7 +67,7 @@ The four rooms (kitchen, living room, bedroom, office) and four characters were 
 ## Known issues / next steps
 - Small desktop stages (window ≈1024–1280 with the sidebar open) are crowded: right-column cards often fold into pills. Collapsing the sidebar (›) gives room.
 - Mobile (<600 px): the stepper's step select can overlap the profile header in Navigate. Not reworked this session.
-- In Meet/Scan/Upload the dialog-at-bottom layout is desktop only; tablets/phones keep the dialog at the top.
+- In Meet/Scan the dialog-at-bottom layout is desktop only; tablets/phones keep the dialog at the top.
 - Overlay content still to write (Kezia's request): richer per-viewpoint cards for the robot's live view during Navigate, like the KLT explainer; they can pin to `pinA`, `pinC`, `robot`, `minimap`, `object`.
 - Open science items from README (standing-spot formula units, swapping in real OWL-ViT/SAM/CLIP outputs on a GPU).
 

@@ -33,7 +33,7 @@ export function Stepper() {
   );
 }
 
-function explainKey(s) { if (s.build) return 'build'; if (s.stage === 'server') return s.serverStep; if (s.stage === 'upload') return 'upload'; return s.stage; }
+function explainKey(s) { if (s.build) return 'build'; if (s.stage === 'server') return s.serverStep; return s.stage; }
 
 const conceptIds = (e) => [...new Set([...e.body.flatMap(p => [...String(p).matchAll(/\[\[concept:([a-z0-9_-]+)\|/g)].map(m => m[1])), ...(e.concepts || [])])].filter(id => CONCEPTS[id]);
 
@@ -77,7 +77,7 @@ export function Rich({ text }) {
 export function Chat() {
   const s = useStore(); if (!s.roomId || s.stage === 'server' || s.stage === 'overview') return null;
   const r = room(s.roomId); const d = DIALOGUE[r.id] || DIALOGUE[ROOMS[0].id]; let line = d.hi;
-  if (s.stage === 'scan') line = SHARED_LINES.scan; if (s.stage === 'upload') line = s.uploading ? SHARED_LINES.uploading : SHARED_LINES.saved;
+  if (s.stage === 'scan') line = s.scanPhase === 'record' ? SHARED_LINES.scan : s.scanPhase === 'uploading' ? SHARED_LINES.uploading : SHARED_LINES.saved;
   if (s.stage === 'command') line = s.listening ? 'Listening…' : s.chip ? `The robot thinks A is the highlighted ${s.chip.a}. If that's right, tap [[send|Send to robot]].` : d.cmd;
   if (s.stage === 'nav') line = navLine(s.nav, s.chip);
   if (s.stage === 'result') line = s.result?.ok ? 'It did it!' : 'Hmm, that did not go to plan.';
@@ -121,8 +121,8 @@ const Tabs = ({ on }) => <nav className="r3d-tabs">{[['Library', 'M4 20h16M6 17V
 export function Phone() {
   const s = useStore(); const cv = useRef(null);
   useEffect(() => { live.phoneCanvas = cv.current; return () => { if (live.phoneCanvas === cv.current) live.phoneCanvas = null; }; });
-  if (!s.roomId || s.build || !['enter', 'scan', 'upload', 'command', 'result'].includes(s.stage)) return null;
-  const lowered = ['command', 'result'].includes(s.stage); const rec = s.stage === 'scan'; const lib = s.stage === 'upload';
+  if (!s.roomId || s.build || !['enter', 'scan', 'command', 'result'].includes(s.stage)) return null;
+  const lowered = ['command', 'result'].includes(s.stage); const rec = s.stage === 'scan' && s.scanPhase === 'record'; const lib = s.stage === 'scan' && s.scanPhase !== 'record';
   const secs = Math.floor((s.scanProgress || 0) * 7.5); const f = s.lastFrame;
   return (
     <div className={'phonewrap' + (lowered ? ' lowered' : '')}>
@@ -151,7 +151,7 @@ function Upload() {
   useEffect(() => { if (p >= 100) { const t = setTimeout(s.toServer, 500); return () => clearTimeout(t); } }, [p]);
   return (
     <div className="upload">
-      {p < 0 ? <><p>RGB + depth + pose per frame · 24 keyframes for the robot</p><button className="primary pulse" onClick={() => { setP(0); useStore.setState({ uploading: true }); }}>Export &amp; upload</button><small>Demo shortcut: SSH from the phone. In the paper, the file is exported and moved to the server separately.</small></>
+      {p < 0 ? <><p>RGB + depth + pose per frame · 24 keyframes for the robot</p><button className="primary pulse" onClick={() => { setP(0); useStore.setState({ scanPhase: 'uploading' }); }}>Export &amp; upload</button><small>Demo shortcut: SSH from the phone. In the paper, the file is exported and moved to the server separately.</small></>
         : <><code>$ scp scan.r3d robot-gpu:~/okrobot/</code><div className="pbar"><i style={{ width: p + '%' }} /></div><code>{p}% {p >= 100 ? '· done' : ''}</code></>}
     </div>
   );
@@ -170,7 +170,7 @@ const wideScreen = () => typeof window !== 'undefined' && window.matchMedia('(mi
 export function PhonePointers() {
   const s = useStore(); if (!s.roomId || s.build) return null;
   if (s.stage === 'enter') return <Pointer target=".recbtn.glow" color="#e5402b" label="Tap to record" side={wideScreen() ? 'right' : 'left'} />;
-  if (s.stage === 'upload' && !s.uploading) return <Pointer target=".phone .upload .pulse" color="#22d3ee" label="Tap to upload" side={wideScreen() ? 'right' : 'left'} />;
+  if (s.stage === 'scan' && s.scanPhase === 'saved') return <Pointer target=".phone .upload .pulse" color="#22d3ee" label="Tap to upload" side={wideScreen() ? 'right' : 'left'} />;
   return null;
 }
 
@@ -637,7 +637,7 @@ export function BuildToolbar() {
 
 // ---------------- POV cues ----------------
 // Which point of view each stepper step is seen from, and a small symbol for each.
-export const STAGE_POV = { overview: 'house', enter: 'char', scan: 'char', upload: 'char', server: 'server', command: 'char', nav: 'robot', result: 'char' };
+export const STAGE_POV = { overview: 'house', enter: 'char', scan: 'char', server: 'server', command: 'char', nav: 'robot', result: 'char' };
 const POV_NAME = { house: 'House view', char: "Character's eyes", server: "Robot's computer", robot: "Robot's camera" };
 export function PovIcon({ pov, size = 14 }) {
   const d = {

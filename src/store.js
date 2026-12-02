@@ -3,7 +3,7 @@ import { ROOMS, DIALOGUE, ROOM_W, ROOM_D } from './data/rooms.js';
 import * as S from './sim/sim.js';
 
 export const STAGES = [
-  ['overview', 'House'], ['enter', 'Meet'], ['scan', 'Scan'], ['upload', 'Upload'],
+  ['overview', 'House'], ['enter', 'Meet'], ['scan', 'Scan & upload'],
   ['server', 'Server'], ['command', 'Command'], ['nav', 'Navigate'], ['result', 'Result'],
 ];
 export const SERVER_STEPS = ['detect', 'segment', 'embed', 'voxel', 'obstacle'];
@@ -65,7 +65,8 @@ export const useStore = create((set, get) => ({
   clutter: Object.fromEntries(ROOMS.map(r => [r.id, 35])), seed: Object.fromEntries(ROOMS.map(r => [r.id, 1])),
   scan: null, scanProgress: 0, serverStep: 'detect',
   chip: null, retrieval: null, nav: null, result: null,
-  uploading: false, transcript: '', listening: false,
+  scanPhase: 'record', // within stage 'scan': 'record' (filming) → 'saved' (in the phone's library) → 'uploading'
+  transcript: '', listening: false,
   stalePrompt: false, useOldMap: false,
   mapFull: false, sheet: 'half', sidebarOpen: true,
   build: null, // { roomId, placing, rot, selected, from }
@@ -77,14 +78,14 @@ export const useStore = create((set, get) => ({
   markStale: (rid) => { const { scan } = get(); if (scan && scan.roomId === rid) set({ stalePrompt: true, useOldMap: false }); },
   setClutter: (v) => { const { roomId, clutter } = get(); set({ clutter: { ...clutter, [roomId]: v } }); get().markStale(roomId); },
   shuffle: () => { const { roomId, seed } = get(); set({ seed: { ...seed, [roomId]: seed[roomId] + 1 } }); get().markStale(roomId); },
-  startScan: () => set({ stage: 'scan', scanProgress: 0, stalePrompt: false, useOldMap: false }),
+  startScan: () => set({ stage: 'scan', scanPhase: 'record', scanProgress: 0, stalePrompt: false, useOldMap: false }),
   finishScan: (images) => {
     const { roomId, clutter, seed } = get(); const c = clutter[roomId], sd = seed[roomId]; const r = roomById(roomId); const cp = [...charPos(r)];
     const items = getItems(roomId, c, sd);
     const frames = S.detect(roomId, items, c, sd, cp);
     const voxels = S.buildVoxelMap(frames, items);
     const raw = S.obstacleGrid(voxels), infl = S.inflate(raw);
-    set({ scan: { roomId, clutter: c, seed: sd, items, frames, images, voxels, raw, infl, camPos: cp }, stage: 'upload', uploading: false });
+    set({ scan: { roomId, clutter: c, seed: sd, items, frames, images, voxels, raw, infl, camPos: cp }, stage: 'scan', scanPhase: 'saved' });
   },
   toServer: () => set({ stage: 'server', serverStep: 'detect' }),
   setServerStep: (s) => set({ serverStep: s }),
@@ -116,8 +117,7 @@ export const useStore = create((set, get) => ({
     set({ mapFull: false, stalePrompt: false });
     if (k === 'overview') return g.toOverview();
     if (k === 'enter') { resetRobot(); return g.enterRoom(g.roomId); }
-    if (k === 'scan') { resetRobot(); return g.startScan(); }
-    if (k === 'upload') { resetRobot(); return set({ stage: 'upload', uploading: false, nav: null, result: null }); }
+    if (k === 'scan') { resetRobot(); if (g.scan && g.scan.roomId === g.roomId) return set({ stage: 'scan', scanPhase: 'saved', nav: null, result: null }); return g.startScan(); }
     if (k === 'server') { resetRobot(); return set({ stage: 'server', serverStep: 'detect', nav: null, result: null }); }
     if (k === 'command') { resetRobot(); return g.toCommand(); }
     if (k === 'nav') { resetRobot(); return set({ stage: 'nav', nav: { phase: 'start' }, result: null }); }
