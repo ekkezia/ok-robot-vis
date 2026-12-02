@@ -37,7 +37,7 @@ const plain = (txt) => String(txt).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1');
 
 const explainer = {
   generated: new Date().toISOString(),
-  source: 'src/data/explainer.js (sidebar) + src/concepts/ (deep-dive overlays)',
+  source: 'src/data/explainer.js (sidebar) + src/concepts/ (inline sections)',
   sections: Object.entries(EXPLAIN).map(([key, e]) => {
     const links = e.body.flatMap(conceptLinks);
     const ids = [...new Set([...links.map(l => l.id), ...(e.concepts || [])])];

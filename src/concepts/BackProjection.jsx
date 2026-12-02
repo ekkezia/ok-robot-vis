@@ -35,11 +35,11 @@ export default function BackProjection({ scan, room }) {
         </div>
         <Stat k="Pixel belongs to" v={item ? item.label : id ? 'object' : 'wall / floor'} />
         <svg viewBox={`-10 -10 ${W + 20} ${H + 20}`} className="c-map" role="img" aria-label="Top-down view of the room">
-          <rect x="0" y="0" width={W} height={H} fill="#0b1220" stroke="#334155" />
-          {scan.items.map(t => <rect key={t.id} x={(t.pos[0] - t.size[0] / 2) * k} y={(t.pos[2] - t.size[2] / 2) * k} width={t.size[0] * k} height={t.size[2] * k} fill={t.id === itemId ? '#9b5de5' : t.kind === 'furniture' ? '#334155' : '#64748b'} />)}
-          <polygon points={`${cp[0] * k},${cp[1] * k} ${(cp[0] + (dir[0] * Math.cos(0.6) - dir[1] * Math.sin(0.6)) * 1.2) * k},${(cp[1] + (dir[0] * Math.sin(0.6) + dir[1] * Math.cos(0.6)) * 1.2) * k} ${(cp[0] + (dir[0] * Math.cos(-0.6) - dir[1] * Math.sin(-0.6)) * 1.2) * k},${(cp[1] + (dir[0] * Math.sin(-0.6) + dir[1] * Math.cos(-0.6)) * 1.2) * k}`} fill="rgba(124,240,255,.15)" />
+          <rect x="0" y="0" width={W} height={H} fill="#f3ead6" stroke="#e6dcc7" />
+          {scan.items.map(t => <rect key={t.id} x={(t.pos[0] - t.size[0] / 2) * k} y={(t.pos[2] - t.size[2] / 2) * k} width={t.size[0] * k} height={t.size[2] * k} fill={t.id === itemId ? '#9b5de5' : t.kind === 'furniture' ? '#cbbfa5' : '#9a9080'} />)}
+          <polygon points={`${cp[0] * k},${cp[1] * k} ${(cp[0] + (dir[0] * Math.cos(0.6) - dir[1] * Math.sin(0.6)) * 1.2) * k},${(cp[1] + (dir[0] * Math.sin(0.6) + dir[1] * Math.cos(0.6)) * 1.2) * k} ${(cp[0] + (dir[0] * Math.cos(-0.6) - dir[1] * Math.sin(-0.6)) * 1.2) * k},${(cp[1] + (dir[0] * Math.sin(-0.6) + dir[1] * Math.cos(-0.6)) * 1.2) * k}`} fill="rgba(14,159,184,.2)" />
           {pw && <line x1={cp[0] * k} y1={cp[1] * k} x2={pw[0] * k} y2={pw[2] * k} stroke="#f28c28" strokeWidth="2" />}
-          <circle cx={cp[0] * k} cy={cp[1] * k} r="6" fill="#7cf0ff" />{pw && <circle cx={pw[0] * k} cy={pw[2] * k} r="5" fill="#f28c28" stroke="#fff" />}
+          <circle cx={cp[0] * k} cy={cp[1] * k} r="6" fill="#0e9fb8" />{pw && <circle cx={pw[0] * k} cy={pw[2] * k} r="5" fill="#f28c28" stroke="#fffaf0" />}
         </svg>
         <p className="c-note">Top-down view of {room?.name || 'the room'}: phone (cyan), its view, and where your pixel lands (orange). OK-Robot does this for every masked pixel of every frame, then sorts the points into 5 cm voxels.</p>
       </div>

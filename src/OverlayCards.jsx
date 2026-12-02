@@ -42,11 +42,19 @@ const f2 = (x, n = 2) => (x == null || Number.isNaN(x) ? null : Number(x).toFixe
 const sim = (v) => (v == null ? null : `${v} (sim.)`);
 const unit = (v) => { const n = Math.hypot(...v) || 1; return v.map(x => x / n); };
 
+// Nearest and farthest valid depth (m) in the final keyframe, cached per scan.
+const lastDepthCache = new WeakMap();
+function lastDepth(scan) {
+  const img = scan?.images?.[S.KF - 1]; if (!img) return null; if (lastDepthCache.has(img)) return lastDepthCache.get(img);
+  let dmin = Infinity, dmax = -Infinity;
+  for (let y = 0; y < S.IMG_H; y++) for (let x = 0; x < S.IMG_W; x++) { const z = S.depthAt(img.depthRaw, x, y); if (z != null && Number.isFinite(z)) { if (z < dmin) dmin = z; if (z > dmax) dmax = z; } }
+  const r = dmin <= dmax ? { dmin, dmax } : null; lastDepthCache.set(img, r); return r;
+}
 // Values for {field} placeholders, per scene. Anything missing shows as "—".
 function fields(key, s) {
   const scan = s.scan; const nav = s.nav || {};
   switch (key) {
-    case 'scan': { const d = live.depthStats; if (s.stage === 'upload') return { n: S.KF, w: S.IMG_W, h: S.IMG_H }; return { k: Math.min(S.KF, Math.round((s.scanProgress || 0) * S.KF)), dmin: f2(d?.dmin), dmax: f2(d?.dmax), n: S.KF, w: S.IMG_W, h: S.IMG_H }; }
+    case 'scan': { const d = live.depthStats; if (s.stage === 'upload') { const e = lastDepth(scan); return { k: S.KF, n: S.KF, dmin: f2(e?.dmin), dmax: f2(e?.dmax), w: S.IMG_W, h: S.IMG_H }; } return { k: Math.min(S.KF, Math.round((s.scanProgress || 0) * S.KF)), dmin: f2(d?.dmin), dmax: f2(d?.dmax), n: S.KF, w: S.IMG_W, h: S.IMG_H }; }
     case 'detect': case 'segment': {
       if (!scan) return {}; const fi = s.viewFrame || 0; const f = scan.frames[fi]; const img = scan.images[fi];
       const det = f?.detections.slice().sort((a, b) => b.score - a.score)[0];
@@ -106,7 +114,7 @@ function useAnchor(anchor, cls = 'anchor-hi') {
     els.forEach(el => el.classList.add(cls)); return () => els.forEach(el => el.classList.remove(cls));
   }, [anchor, cls]);
 }
-const kindLabel = k => ({ math: 'The math', pin: 'Pinned', token: 'Tokens', note: 'Note', oncall: 'On call' }[k]);
+const kindLabel = k => ({ math: 'The math', token: 'Tokens', note: 'Note', oncall: 'On call' }[k]); // pin cards carry no label
 
 function Card({ c, F, floating, collapsed, onToggle, cardRef, onHover }) {
   const ctx = ctxOf(useStore.getState());
@@ -118,11 +126,11 @@ function Card({ c, F, floating, collapsed, onToggle, cardRef, onHover }) {
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)} tabIndex={c.pin ? 0 : undefined}>
       {floating && <button className="oc-min" onClick={onToggle} aria-expanded={!collapsed} aria-label={(collapsed ? 'Expand' : 'Minimise') + ' card'}>{collapsed ? '+' : '–'}</button>}
       {floating && collapsed
-        ? <div className="oc-pill"><span className="oc-kind">{kindLabel(c.kind)}</span><b className="oc-title" dangerouslySetInnerHTML={{ __html: title || 'The math' }} /></div>
+        ? <div className="oc-pill">{kindLabel(c.kind) && <span className="oc-kind">{kindLabel(c.kind)}</span>}<b className="oc-title" dangerouslySetInnerHTML={{ __html: title || 'The math' }} /></div>
         : <>
           {c.kind === 'oncall'
             ? <div className="oc-call"><i>{c.initials}</i><div><span>On call</span><b>{c.title}</b><em>{c.role}</em></div></div>
-            : <><span className="oc-kind">{kindLabel(c.kind)}</span>{title && <b className="oc-title" dangerouslySetInnerHTML={{ __html: title }} />}</>}
+            : <>{kindLabel(c.kind) && <span className="oc-kind">{kindLabel(c.kind)}</span>}{title && <b className="oc-title" dangerouslySetInnerHTML={{ __html: title }} />}</>}
           {c.tex && <div className="oc-tex" dangerouslySetInnerHTML={{ __html: tex(c.tex) }} />}
           {c.svg && <div className="oc-fig" dangerouslySetInnerHTML={{ __html: typeof c.svg === 'function' ? c.svg(ctx) : c.svg }} />}
           {c.text && <p>{subst(c.text, ctx)}</p>}
@@ -161,7 +169,7 @@ function useBeat(paused = false) {
   const beat = useMemo(() => raw && { ...raw, cards: raw.cards.filter(c => !HIDDEN_KINDS.includes(c.kind)) }, [raw]);
   const F = useMemo(() => (o ? fields(key, s) : {}), [key, s, s.navProg, s.viewFrame, s.viewCrop, s.scanProgress, Math.floor(Date.now() / 500)]);
   // Auto-advance through card sets (stops on the last one). Paused while hidden or hovered; arrows still work.
-  const dwell = dwellMs(beat); const hold = paused || s.povFx || s.welcome || s.concept || s.mapFull;
+  const dwell = dwellMs(beat); const hold = paused || s.povFx || s.welcome || s.mapFull;
   const timed = auto == null && n > 1 && bi < n - 1 && s.stage !== 'server'; // on the server screen the arrow button steps the cards
   useEffect(() => { if (!timed || hold) return; const t = setTimeout(() => setManual(m => Math.min(n - 1, Math.max(m, bi) + 1)), dwell); return () => clearTimeout(t); }, [timed, hold, bi, key, dwell]);
   return { s, key, o, beat, bi, n, auto, setManual, F, timed, dwell, hold };
@@ -188,7 +196,7 @@ function SheetCards() {
   if (!o || !beat) return null;
   return (
     <section className="ocards" aria-label="Up close">
-      <header><div><span>Up close</span><b>{o.title}</b></div><Pager {...{ bi, n, auto, setManual }} /></header>
+      <Pager {...{ bi, n, auto, setManual }} />
       <p className="oc-cap">{caption(beat.caption, s)}{auto != null && n > 1 && <i> · follows the animation</i>}</p>
       {beat.cards.map((c, i) => <Card key={key + beat.id + i} c={c} F={F} />)}
     </section>
@@ -203,11 +211,11 @@ const rel = (el, base) => { const r = el.getBoundingClientRect(); return { left:
 
 function StageCards() {
   const [hover, setHover] = useState(false);
-  const { s, key, o, beat, bi, n, auto, setManual, F, timed, dwell, hold } = useBeat(hover);
+  const { s, key, o, beat, bi, F } = useBeat(hover);
   useEffect(() => setHover(false), [key, bi]); // a card that disappears under the mouse never sends mouseleave
-  const [hidden, setHidden] = useState(false); const [collapsed, setCollapsed] = useState({});
-  const layer = useRef(null), ctl = useRef(null), svgRef = useRef(null); const cards = useRef([]); const autoFold = useRef({}); const since = useRef(0);
-  const off = !o || !beat || s.mapFull || s.concept || s.build || s.povFx || s.welcome; // wait for POV transitions
+  const [collapsed, setCollapsed] = useState({});
+  const layer = useRef(null), svgRef = useRef(null); const cards = useRef([]); const autoFold = useRef({}); const since = useRef(0);
+  const off = !o || !beat || s.mapFull || s.build || s.povFx || s.welcome; // wait for POV transitions
   useEffect(() => { setCollapsed({}); autoFold.current = {}; since.current = performance.now(); }, [key, beat?.id]); // let panels finish sliding in before folding
 
   useLayoutEffect(() => {
@@ -227,13 +235,12 @@ function StageCards() {
       const floor = x => Math.min(H - M, ...lows.filter(r => r.left < x + CARD_W && r.right > x).map(r => r.top - GAP));
       const bottoms = { L: floor(xs.L), R: floor(xs.R), C: floor(xs.C) };
       const keepClear = q('.phonewrap:not(.lowered) .phone, .pointer, .anchors .tag, .anchors .robotmark').concat(lows); // never cover the phone, its arrows or the room tags: such cards fold into a pill
-      // group cards per slot, control pill goes first in the top-right slot
+      // group cards per slot
       const groups = {}; const add = (p, el) => (groups[p] = groups[p] || []).push(el);
-      if (ctl.current) add('tr', ctl.current);
       // Server ("computer") screen: its panels fill the stage, so every card goes into one right-hand rail
       // that the server content makes room for (.app.ocards-rail in style.css) instead of covering it.
       const server = L.parentElement.querySelector('.server'); const app = L.closest('.app');
-      app?.classList.toggle('ocards-rail', !!server && !hidden);
+      app?.classList.toggle('ocards-rail', !!server);
       cards.current.forEach((el, i) => { if (el && beat.cards[i]) add(server ? 'tr' : beat.cards[i].place || 'tr', el); });
       if (server) { const f = server.querySelector('footer'); if (f) bottoms.R = rel(f, B).top - GAP; xs.R = W - M - CARD_W; }
       const hOf = arr => arr.reduce((a, el) => a + el.offsetHeight + GAP, 0) - GAP;
@@ -247,7 +254,7 @@ function StageCards() {
         const m = groups[col === 'L' ? 'ml' : col === 'R' ? 'mr' : '_'] || [];
         const b = groups[col === 'L' ? 'bl' : col === 'R' ? 'br' : 'bc'] || [];
         // if the column is too short for its cards, cap each card's height (cards scroll inside)
-        const all = [...t, ...m, ...b].filter(el => el !== ctl.current); const room = bottoms[col] - top - (t.includes(ctl.current) ? ctl.current.offsetHeight + GAP : 0) - GAP * all.length;
+        const all = [...t, ...m, ...b]; const room = bottoms[col] - top - GAP * all.length;
         all.forEach(el => { el.style.maxHeight = ''; }); const need = all.reduce((a, el) => a + el.offsetHeight, 0);
         if (need > room && all.length) { const cap = Math.max(96, Math.floor(room / all.length)); all.forEach(el => { el.style.maxHeight = cap + 'px'; }); }
         let y = top; t.forEach(el => { put(el, x, y); y += el.offsetHeight + GAP; }); yEnd = y;
@@ -275,20 +282,14 @@ function StageCards() {
       raf = requestAnimationFrame(layout);
     };
     layout(); return () => { cancelAnimationFrame(raf); layer.current?.closest('.app')?.classList.remove('ocards-rail'); };
-  }, [off, key, beat, hidden, collapsed]);
+  }, [off, key, beat, collapsed]);
 
   if (off) { if (typeof document !== 'undefined') document.querySelector('.app.ocards-rail')?.classList.remove('ocards-rail'); return null; }
   const toggle = i => { autoFold.current[i] = true; setCollapsed(c => ({ ...c, [i]: !c[i] })); };
   return (
     <div className="olayer" ref={layer} aria-label="Up close">
       <svg className="oleads" ref={svgRef} aria-hidden="true" />
-      <div className="octl" ref={ctl} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-        <div className="octl-top"><div><span>Up close</span><b>{o.title}</b></div><Pager {...{ bi, n, auto, setManual }} />
-          <button className="octl-hide" onClick={() => setHidden(!hidden)} aria-pressed={hidden}>{hidden ? 'Show cards' : 'Hide'}</button></div>
-        {timed && <i key={key + bi} className={'oc-timer' + (hold || hover ? ' paused' : '')} style={{ animationDuration: dwell + 'ms' }} title="Next card set in a moment (hover to pause)" />}
-        {!hidden && <p className="oc-cap">{caption(beat.caption, s)}{auto != null && n > 1 && <i> · follows the animation</i>}</p>}
-      </div>
-      {!hidden && beat.cards.map((c, i) => <Card key={key + beat.id + i} c={c} F={F} floating collapsed={!!collapsed[i]} onToggle={() => toggle(i)} cardRef={el => (cards.current[i] = el)} onHover={setHover} />)}
+      {beat.cards.map((c, i) => <Card key={key + beat.id + i} c={c} F={F} floating collapsed={!!collapsed[i]} onToggle={() => toggle(i)} cardRef={el => (cards.current[i] = el)} onHover={setHover} />)}
     </div>
   );
 }

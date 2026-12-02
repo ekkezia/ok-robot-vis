@@ -76,7 +76,7 @@ export const EXPLAIN = {
       'Each detected object is passed through CLIP\'s image encoder, producing a vector that summarizes its appearance. When a command arrives later, its text is passed through CLIP\'s text encoder, and the dot product of the two vectors measures how well they match.',
       'This shared space is what makes the memory searchable in plain language. It also explains a common failure: objects with similar meanings, such as a mug and a cup, have similar vectors and are easily mistaken for each other. In this demo, the vectors are simulated and much shorter than real CLIP vectors.',
     ],
-    concepts: ['clip', 'vit'],
+    concepts: ['clip'],
     facts: [['Vector size here (simulated)', '48'], ['Real CLIP ViT-B', '512']],
   },
   voxel: {
@@ -96,14 +96,14 @@ export const EXPLAIN = {
       'A cell is marked occupied if voxels lie between the floor and a set ceiling height. A cell where the scan saw neither floor nor anything above it is marked unexplored. The robot treats both kinds of cell as impassable. Each occupied cell is then padded by 20 cm to account for the robot\'s size and turning radius. As a result, any path through the remaining free cells keeps the robot clear of furniture.',
       'The minimap shows this grid for the rest of the task.',
     ],
-    concepts: ['astar'],
+    concepts: [],
     facts: [['Grid cell', '10 cm'], ['Safety margin', '20 cm']],
   },
   command: {
     title: 'From a command to a location',
     body: [
       'A command takes the form "move A from B to C", where A is the object (orange), B is where it currently sits (blue), and C is where it should go (purple).',
-      'To find A, the robot encodes its name with [[concept:clip|CLIP]]\'s text encoder and compares the result with every voxel in memory. The highest-scoring voxel is its best estimate of where the object is.',
+      'To find A, the robot encodes its name with CLIP\'s text encoder and compares the result with every voxel in memory. The highest-scoring voxel is its best estimate of where the object is.',
       'B helps the robot choose between candidates. OK-Robot interprets "A on B" as "A near B": it takes the ten best-matching voxels for A and the fifty best for B, then selects the A voxel closest to any B voxel. This is how it can pick out the right mug when the room contains two.',
       'You can speak the command or choose one of the suggestions. Voice input is an addition in this demo. OK-Robot itself takes typed text, and speech recognition simply converts your words into the same text query. Before sending the command, check the pins on the map to see where the robot thinks each object is.',
     ],

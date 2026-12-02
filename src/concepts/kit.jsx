@@ -31,13 +31,13 @@ export function FramePicker({ scan, i, setI }) {
 }
 
 // Shown when a concept needs a recorded room but none exists yet.
-export function NeedsScan() { return <p className="c-note">Record a room first: this explanation uses the keyframes you captured.</p>; }
+export function NeedsScan() { return <p>Record a room first: this explanation uses the keyframes you captured.</p>; }
 
 // Small labelled value, e.g. <Stat k="Tokens" v="300" />
 export const Stat = ({ k, v }) => <div className="c-stat"><span>{k}</span><b>{v}</b></div>;
 
 // Horizontal bar chart of a vector (positive = colour, negative = grey).
-export function VecBars({ v, col = '#7cf0ff', h = 56 }) {
+export function VecBars({ v, col = '#0e9fb8', h = 56 }) {
   return <div className="c-vec" style={{ height: h }}>{v.map((x, i) => <i key={i} style={{ height: Math.min(50, Math.abs(x) * 160) + '%', background: x > 0 ? col : '#64748b', alignSelf: x > 0 ? 'flex-end' : 'flex-start' }} />)}</div>;
 }
 

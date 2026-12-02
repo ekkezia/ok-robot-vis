@@ -23,7 +23,6 @@ const fig = (w, h, body, math = []) => `<svg class="okv-f" tabindex="0" viewBox=
 const bars = (rows, max, x0 = 96, w = 120) => rows.map(([lab, v, c], i) => t(4, 14 + i * 18, lab, C.dim, 9) + `<rect x="${x0}" y="${5 + i * 18}" width="${w}" height="11" rx="2" fill="#1d2731"/><rect x="${x0}" y="${5 + i * 18}" width="${(v / max * w).toFixed(1)}" height="11" rx="2" fill="${c}"/>` + t(x0 + w + 6, 14 + i * 18, v + '%', C.ink, 9, 'start', true)).join('');
 
 const FIG = {
-  clutter: fig(240, 76, t(4, 10, 'errors before → after tidying', C.faint, 8.5) + bars([['navigation', 15, '#56616d'], ['   tidied', 4, C.ok], ['grasping', 25, '#56616d'], ['   tidied', 13, C.ok]], 25, 70, 130).replace(/y="(\d+(\.\d+)?)"/g, (m, y) => `y="${(+y + 6).toFixed(1)}"`)),
   frame: fig(240, 70, bx(2, 6, 54, 26, 'colour', '#5b8bb0', 'camera') + bx(62, 6, 54, 26, 'depth', '#f98c1f', 'LiDAR') + bx(122, 6, 54, 26, 'pose', C.sky, 'ARKit') + bx(182, 6, 56, 26, 'lens K', C.dim, 'intrinsics') +
     `<path d="M14 64C60 40 120 40 170 52" fill="none" stroke="${C.sky}" stroke-dasharray="3 3" marker-end="url(#okv-a)"/><circle cx="14" cy="64" r="3" fill="${C.sky}"/>` + t(180, 58, 'phone path', C.faint, 8.5),
     ['frame k = (I_k, D_k, K, T_k)', 'T_k = [R t; 0 1] ∈ SE(3): phone → room']),
@@ -89,8 +88,6 @@ export const OVERLAYS = [
  { key: 'overview', title: 'The house', beats: [{ id: 'all', caption: 'Opening (not shown in the app).', cards: [
    { kind: 'note', place: 'tr', title: 'Move an object you name, in a home the robot has never seen', text: 'No training on the home: only off-the-shelf models.', src: 'OK-Robot Sec. II' } ] }] },
 
- { key: 'enter', title: 'Meet the character', beats: [{ id: 'all', caption: 'Meet the person and their room.', cards: [
-   { kind: 'pin', place: 'ml', title: 'Messier rooms make the robot fail more', pin: { anchor: 'clutter' }, svg: FIG.clutter, text: 'Success rose from 58.5% to 82.4% after tidying.', src: 'OK-Robot Sec. III-A/C' } ] }] },
 
  { key: 'scan', title: 'Recording the room', beats: [{ id: 'all', caption: 'One phone video is all the robot will ever know about this room.', cards: [
    { kind: 'pin', place: 'mr', title: 'Every frame stores colour, depth and where the phone was', pin: { anchor: 'phone-depth' }, svg: FIG.frame, readout: ['frame {k} of {n} · depth {dmin}–{dmax} m'], src: 'OK-Robot Sec. II-A' },

@@ -71,8 +71,6 @@ export const useStore = create((set, get) => ({
   build: null, // { roomId, placing, rot, selected, from }
   portraits: {},
   viewFrame: 0, viewCrop: null, // what the server panels currently show (read by overlay card readouts)
-  concept: null, // id from src/concepts/index.js, shown as an overlay
-  openConcept: (id) => set({ concept: id }), closeConcept: () => set({ concept: null }),
 
   enterRoom: (roomId) => { set({ roomId, stage: 'enter', chip: null, retrieval: null, nav: null, result: null, build: null }); const r = roomById(roomId); live.yaw = r.character.yaw; live.pitch = -0.15; },
   toOverview: () => set({ stage: 'overview', roomId: null, nav: null, chip: null, retrieval: null, result: null, mapFull: false, build: null }),

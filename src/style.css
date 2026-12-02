@@ -5,7 +5,7 @@ PICTURE: the 3D house and room views fill the screen; overlays sit on top.
 COLOUR: grass green world, warm cream cards, deep ink-blue server, robot cyan accent; A orange, B blue, C purple.
 TYPE: Nunito for the world, JetBrains Mono for the server.
 */
-:root{--ink:#14202b;--cream:#fffaf0;--card:#fffdf7;--line:#e6dcc7;--muted:#5b6672;--cyan:#0e9fb8;--glow:#7cf0ff;--dark:#0b1220;--dark2:#121c2e;--A:#f28c28;--B:#3b82f6;--C:#9b5de5;--side:380px;--sheet:0px;color-scheme:light}
+:root{--ink:#14202b;--cream:#fffaf0;--card:#fffdf7;--line:#e6dcc7;--muted:#5b6672;--cyan:#0e9fb8;--glow:#7cf0ff;--dark:#0b1220;--dark2:#121c2e;--A:#f28c28;--B:#3b82f6;--C:#9b5de5;--side:clamp(420px,32vw,520px);--sheet:0px;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%;margin:0}
 body{font:15px/1.5 Nunito,system-ui,sans-serif;color:var(--ink);background:#a9c79b;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -271,10 +271,10 @@ button{font:inherit;cursor:pointer;color:inherit}
   .buildpanel{grid-template-columns:170px 104px minmax(0,1fr)}.app.has-profile .bottom{left:256px;width:calc(100% - 268px)}
   .profile:not(.open) .pf-body{display:none}
   .app,.app.side-closed{grid-template-columns:minmax(0,1fr)}
-  .explainer{position:fixed;top:0;right:0;bottom:0;width:min(360px,88vw);transform:translateX(100%);transition:transform .25s;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+  .explainer{position:fixed;top:0;right:0;bottom:0;width:min(var(--side),88vw);transform:translateX(100%);transition:transform .25s;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
   .explainer.open{transform:none}
   .explainer .collapse{position:fixed;right:0}
-  .app.side-open .explainer .collapse{right:min(360px,88vw)}
+  .app.side-open .explainer .collapse{right:min(var(--side),88vw)}
   .stepper li em{display:none}.stepper li.on em{display:inline}
   .roompanel{top:auto;bottom:calc(150px + var(--sheet));right:12px;width:220px}
   .phonewrap{transform:rotate(-6deg) scale(.85);transform-origin:bottom right;right:2%}
@@ -352,17 +352,14 @@ button{font:inherit;cursor:pointer;color:inherit}
 
 /* ---------- concept overlays (src/concepts/) ---------- */
 .conceptlink{border:0;background:none;padding:0;color:var(--cyan);font-weight:800;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer;font:inherit;font-weight:800}
-.deeper{display:flex;flex-direction:column;gap:6px;margin:4px 0 14px;padding:10px;border-radius:12px;background:#eef8fb;border:1px solid #cdeaf2}
-.deeper b{font-size:13px;color:var(--cyan)}
-.deeper button{text-align:left;border:1.5px solid #bfe3ec;background:#fff;border-radius:10px;padding:8px 10px;font-weight:700;min-height:40px}
-.deeper button:hover{border-color:var(--cyan)}
-.concept{position:fixed;inset:0;z-index:90;background:rgba(11,18,32,.55);display:grid;place-items:center;padding:16px}
-.concept-card{width:min(1100px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:#0b1220;color:#e2e8f0;border-radius:18px;border:1px solid #1e3a5f;box-shadow:0 20px 60px rgba(0,0,0,.45);overflow:hidden}
-.concept-card header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #1e3a5f}
-.concept-card header span{color:var(--glow);font-weight:800;font-size:12px}
-.concept-card header h2{margin:0;font-size:20px;flex:1}
-.concept-card header button{width:40px;height:40px;border-radius:10px;border:0;background:#1e293b;color:#fff;font-size:16px}
-.concept-body{overflow:auto;padding:16px 18px 20px}
+.concept-inline{margin:18px 0 20px;padding:16px 0 0;border-top:1px solid var(--line);font-size:inherit}
+.concept-inline h3{margin:0 0 10px;font:inherit;font-size:18px;font-weight:700;line-height:1.25;color:var(--ink)}
+.concept-inline .c-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.concept-inline canvas,.concept-inline img.c-frame,.concept-inline .c-plot,.concept-inline .c-map{width:100%;height:auto;max-width:100%}
+.concept-inline p{max-width:none;font-size:inherit}
+.c-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.concept-inline canvas,.concept-inline img.c-frame,.concept-inline .c-plot,.concept-inline .c-map{width:100%;height:auto;max-width:100%}
+.concept-inline p{max-width:none;font-size:14px}
 .c-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
 .c-side{display:flex;flex-direction:column;gap:10px;font-size:14px}.c-side p{margin:0}
 .c-frame{width:100%;height:auto;aspect-ratio:4/3;border-radius:10px;border:1px solid #1e3a5f;display:block;touch-action:none;image-rendering:auto}
@@ -386,7 +383,26 @@ button{font:inherit;cursor:pointer;color:inherit}
 .c-map{width:100%;height:auto;max-width:340px}
 .c-astar{display:grid;gap:1px;background:#1e293b;border:1px solid #1e3a5f;border-radius:8px;overflow:hidden;touch-action:none;user-select:none}
 .c-astar i{aspect-ratio:1;background:#0f172a}.c-astar i.wall{background:#cbd5e1}.c-astar i.closed{background:#0e7490}.c-astar i.front{background:#7dd3fc}.c-astar i.path{background:#22d3ee}.c-astar i.start{background:#22c55e}.c-astar i.goal{background:#9b5de5}
-@media (max-width:760px){.c-grid{grid-template-columns:minmax(0,1fr)}.concept{padding:0}.concept-card{max-height:100vh;height:100%;border-radius:0}.c-rank div{grid-template-columns:96px minmax(0,1fr) 36px}}
+/* light theme for concepts embedded in the explainer */
+.concept-inline .c-side{font-size:inherit}
+.concept-inline .c-frame,.concept-inline .c-plot,.concept-inline .c-math,.concept-inline .c-astar{border-color:var(--line)}
+.concept-inline .c-plot{background:var(--card)}
+.concept-inline .c-math{background:var(--card);color:var(--ink)}
+.concept-inline .c-strip button.on{border-color:var(--cyan)}
+.concept-inline .c-chips button,.concept-inline .c-input button{background:#fff;border-color:var(--line);color:var(--ink)}
+.concept-inline .c-chips button:hover,.concept-inline .c-input button:hover{border-color:var(--cyan)}
+.concept-inline .c-chips button.on{background:var(--cyan);color:#fff;border-color:var(--cyan)}
+.concept-inline .c-note{color:var(--muted);font-size:inherit;margin-top:6px}
+.concept-inline .c-stat{border-top-color:var(--line);font-size:inherit}.concept-inline .c-stat span{color:var(--muted)}
+.concept-inline .c-range input{accent-color:var(--cyan)}
+.concept-inline .c-check em{color:var(--muted)}
+.concept-inline .c-patch img{border-color:var(--cyan)}
+.concept-inline .c-vec{background:var(--card);border:1px solid var(--line)}
+.concept-inline .c-rank i{background:#efe6d3}.concept-inline .c-rank em{color:var(--muted)}
+.concept-inline .c-input input{border-color:var(--line);background:#fff;color:var(--ink)}
+.concept-inline .c-astar{background:var(--line)}
+.concept-inline .c-astar i{background:#fff}.concept-inline .c-astar i.wall{background:var(--ink)}.concept-inline .c-astar i.closed{background:#a5dbe6}.concept-inline .c-astar i.front{background:#6cc5d6}.concept-inline .c-astar i.path{background:var(--cyan)}
+@media (max-width:760px){.c-grid{grid-template-columns:minmax(0,1fr)}.c-rank div{grid-template-columns:96px minmax(0,1fr) 36px}}
 
 /* ---------- grasp & drop scene ---------- */
 .grasppanel{position:absolute;right:16px;top:120px;z-index:30;width:min(400px,calc(100% - 32px));background:#0b1220;color:#e2e8f0;border:1px solid #1e3a5f;border-radius:16px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35);font-size:13.5px}
@@ -402,8 +418,6 @@ button{font:inherit;cursor:pointer;color:inherit}
 
 /* ---------- overlay cards in the explainer (content: src/data/overlays.js) ---------- */
 .ocards{background:#0b1116;color:#e8edf2;border-radius:14px;padding:12px;margin:6px 0 16px;display:flex;flex-direction:column;gap:8px}
-.ocards header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ocards header div{display:flex;flex-direction:column}.ocards header span{font-size:11px;font-weight:800;color:var(--glow);letter-spacing:.04em;text-transform:uppercase}.ocards header b{font-size:15px}
 .ocards nav{display:flex;align-items:center;gap:4px}.ocards nav em{font-style:normal;font-size:12px;color:#9aa7b4;min-width:28px;text-align:center}
 .ocards nav button{width:32px;height:32px;border-radius:8px;border:1px solid #26303a;background:#121a22;color:#e8edf2;font-size:16px}.ocards nav button:disabled{opacity:.35}
 .oc-cap{margin:0;font-size:12.5px;color:#9aa7b4}.oc-cap i{font-style:normal;color:#5d6b78}
@@ -450,17 +464,11 @@ button{font:inherit;cursor:pointer;color:inherit}
 
 /* ---------- overlay cards floating on the stage (≥1024px) ---------- */
 .olayer{position:absolute;inset:0;bottom:var(--sheet);z-index:43;pointer-events:none}
-.olayer>.ocard,.olayer>.octl{position:absolute;left:0;top:0;visibility:hidden;pointer-events:auto;will-change:transform;transition:transform .35s cubic-bezier(.2,.8,.3,1)}
+.olayer>.ocard{position:absolute;left:0;top:0;visibility:hidden;pointer-events:auto;will-change:transform;transition:transform .35s cubic-bezier(.2,.8,.3,1)}
 .oleads{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .oleads path{fill:none;stroke:var(--glow);stroke-width:1.8;stroke-dasharray:5 4;filter:drop-shadow(0 0 3px rgba(0,0,0,.6));animation:leadmove 1s linear infinite}
 .oleads circle{fill:var(--glow);stroke:#0b1116;stroke-width:1.5}
 @keyframes leadmove{to{stroke-dashoffset:-9}}
-.octl{background:rgba(11,17,22,.94);color:#e8edf2;border-radius:12px;padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.35);border:1px solid #26303a;display:flex;flex-direction:column;gap:6px}
-.octl-top{display:flex;align-items:center;gap:8px}.octl-top>div{display:flex;flex-direction:column;flex:1;min-width:0}
-.octl-top span{font-size:10.5px;font-weight:800;color:var(--glow);letter-spacing:.05em;text-transform:uppercase}.octl-top b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.octl nav{display:flex;align-items:center;gap:3px}.octl nav em{font-style:normal;font-size:11.5px;color:#9aa7b4;min-width:26px;text-align:center}
-.octl nav button,.octl-hide{height:28px;min-width:28px;border-radius:7px;border:1px solid #26303a;background:#121a22;color:#e8edf2;font-size:14px}
-.octl nav button:disabled{opacity:.35}.octl-hide{font-size:11.5px;padding:0 8px}
 .ocard.floating{background:rgba(18,26,34,.96);color:#e8edf2;box-shadow:0 10px 28px rgba(0,0,0,.4);max-height:44vh;overflow:auto;padding:10px 30px 10px 10px;font-size:12.5px}
 .ocard.floating .oc-tex{font-size:13.5px}
 .ocard.floating.collapsed{padding:6px 30px 6px 10px;max-height:none}
@@ -468,7 +476,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .oc-min:hover{color:#fff;border-color:var(--glow)}
 .oc-pill{display:flex;flex-direction:column}.oc-pill .oc-title{font-size:12.5px}
 .anchor-soft{outline:2px dashed rgba(124,240,255,.75);outline-offset:4px}
-@media (prefers-reduced-motion:reduce){.olayer>.ocard,.olayer>.octl{transition:none}}
+@media (prefers-reduced-motion:reduce){.olayer>.ocard{transition:none}}
 
 /* ---------- welcome card + arrows to each room ---------- */
 .intro{max-width:380px;padding:18px 20px}
@@ -575,10 +583,6 @@ button{font:inherit;cursor:pointer;color:inherit}
 .crt .pov-msg{animation-delay:1.05s}
 .minimap.pov{animation-delay:3.1s}.minimap.pov canvas{transition-delay:3s}.minimap .maplabel{animation-delay:3.1s}
 
-/* auto-advance progress line in the "Up close" control */
-.oc-timer{display:block;height:3px;border-radius:2px;background:var(--glow);transform-origin:left;animation:octimer linear forwards}
-.oc-timer.paused{animation-play-state:paused;opacity:.5}
-@keyframes octimer{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 /* transitions now hold until the user presses Continue */
 .povfx{pointer-events:auto}

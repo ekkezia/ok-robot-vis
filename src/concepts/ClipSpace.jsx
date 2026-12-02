@@ -24,8 +24,8 @@ export default function ClipSpace({ scan }) {
       <div>
         <svg viewBox={`0 0 ${W} ${H}`} className="c-plot" role="img" aria-label="CLIP space projected to 2D">
           {pts.filter(([l]) => top3.includes(l)).map(([l, p]) => <line key={'l' + l} x1={sx(qp[0])} y1={sy(qp[1])} x2={sx(p[0])} y2={sy(p[1])} stroke="#f28c28" strokeWidth="1.5" strokeDasharray="4 3" />)}
-          {pts.map(([l, p]) => <g key={l}><circle cx={sx(p[0])} cy={sy(p[1])} r="6" fill={S.labelColor(l)} stroke="#0b1220" /><text x={sx(p[0]) + 8} y={sy(p[1]) + 4} fontSize="11" fill="#e2e8f0">{l}</text></g>)}
-          <g><rect x={sx(qp[0]) - 7} y={sy(qp[1]) - 7} width="14" height="14" transform={`rotate(45 ${sx(qp[0])} ${sy(qp[1])})`} fill="#f28c28" stroke="#fff" /><text x={sx(qp[0]) + 10} y={sy(qp[1]) - 8} fontSize="12" fontWeight="700" fill="#f28c28">"{q}"</text></g>
+          {pts.map(([l, p]) => <g key={l}><circle cx={sx(p[0])} cy={sy(p[1])} r="6" fill={S.labelColor(l)} stroke="#fffaf0" /><text x={sx(p[0]) + 8} y={sy(p[1]) + 4} fontSize="11" fill="#14202b">{l}</text></g>)}
+          <g><rect x={sx(qp[0]) - 7} y={sy(qp[1]) - 7} width="14" height="14" transform={`rotate(45 ${sx(qp[0])} ${sy(qp[1])})`} fill="#f28c28" stroke="#fffaf0" /><text x={sx(qp[0]) + 10} y={sy(qp[1]) - 8} fontSize="12" fontWeight="700" fill="#f28c28">"{q}"</text></g>
         </svg>
         <p className="c-note">Circles: image embeddings of the objects in your room. Diamond: the text query. This 2D view is a projection (PCA) of {S.EMB_D}-d vectors, so distances are only approximate; the ranking on the right uses the true dot products.</p>
       </div>

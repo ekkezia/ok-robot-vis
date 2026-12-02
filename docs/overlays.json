@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-02T00:12:26.672Z",
+  "generated": "2026-12-02T08:43:47.253Z",
   "source": "src/data/overlays.js (content by Arya), rendered by src/OverlayCards.jsx over the stage",
   "placeSlots": {
     "tl": "top left",
@@ -28,43 +28,6 @@
               "title": "Move an object you name, in a home the robot has never seen",
               "text": "No training on the home: only off-the-shelf models.",
               "source": "OK-Robot Sec. II"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "key": "enter",
-      "title": "Meet the character",
-      "storyboardFrame": "meet",
-      "beats": [
-        {
-          "id": "all",
-          "caption": "Meet the person and their room.",
-          "advances": "pager (‹ ›)",
-          "cards": [
-            {
-              "kind": "pin",
-              "place": "ml",
-              "title": "Messier rooms make the robot fail more",
-              "text": "Success rose from 58.5% to 82.4% after tidying.",
-              "figureLabels": [
-                "errors before → after tidying",
-                "navigation",
-                "15%",
-                "   tidied",
-                "4%",
-                "grasping",
-                "25%",
-                "   tidied",
-                "13%"
-              ],
-              "source": "OK-Robot Sec. III-A/C",
-              "interactive": {
-                "pinnedTo": "clutter",
-                "element": "Profile card · clutter slider",
-                "behaviour": "leader line to the element; hover/focus the card to highlight it"
-              }
             }
           ]
         }

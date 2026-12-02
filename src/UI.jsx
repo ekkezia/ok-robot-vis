@@ -35,6 +35,8 @@ export function Stepper() {
 
 function explainKey(s) { if (s.build) return 'build'; if (s.stage === 'server') return s.serverStep; if (s.stage === 'upload') return 'upload'; return s.stage; }
 
+const conceptIds = (e) => [...new Set([...e.body.flatMap(p => [...String(p).matchAll(/\[\[concept:([a-z0-9_-]+)\|/g)].map(m => m[1])), ...(e.concepts || [])])].filter(id => CONCEPTS[id]);
+
 export function Explainer() {
   const s = useStore(); const k = explainKey(s); const e = EXPLAIN[k] || EXPLAIN.overview;
   const { sheet, setSheet, sidebarOpen, toggleSidebar } = s;
@@ -47,7 +49,7 @@ export function Explainer() {
         <h2>{e.title}</h2>
         <OverlayCards mode="sheet" />
         {e.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
-        {e.concepts?.length > 0 && <div className="deeper"><b>Go deeper</b>{e.concepts.filter(id => CONCEPTS[id]).map(id => <button key={id} onClick={() => s.openConcept(id)} title={CONCEPTS[id].short}>{CONCEPTS[id].title}</button>)}</div>}
+        {conceptIds(e).map(id => <section key={id} id={`concept-${id}`} className="concept-inline"><h3>{CONCEPTS[id].title}</h3><Suspense fallback={<p className="c-note">Loading…</p>}>{(() => { const C = CONCEPTS[id].Component; return <C scan={s.scan} room={s.roomId ? room(s.roomId) : null} close={() => {}} />; })()}</Suspense></section>)}
         {e.facts && <dl>{e.facts.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
         {s.stage === 'server' && <ServerLegend />}
         <p className="src">Source: Liu et al., OK-Robot (NYU, AI at Meta, 2024). Perception here is simulated with ground truth plus noise.</p>
@@ -60,7 +62,13 @@ function ServerLegend() { const scan = useStore(s => s.scan); if (!scan) return 
 // Render [[kind|text]] as a coloured button reference that matches the on-screen button.
 export function Rich({ text }) {
   const parts = String(text).split(/(\[\[[a-z]+(?::[a-z0-9_-]+)?\|[^\]]+\]\])/g);
-  const open = useStore(s => s.openConcept);
+  const setSheet = useStore(s => s.setSheet);
+  const open = (id) => {
+    if (window.matchMedia('(max-width:599px)').matches) setSheet('full');
+    const go = () => { const el = document.getElementById(`concept-${id}`), box = document.querySelector('.explainer .inner');
+      if (el && box) box.scrollTo({ top: el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8, behavior: 'smooth' }); };
+    requestAnimationFrame(() => setTimeout(go, 50));
+  };
   return <>{parts.map((p, i) => { const m = p.match(/^\[\[([a-z]+(?::[a-z0-9_-]+)?)\|([^\]]+)\]\]$/); if (!m) return <span key={i}>{p}</span>;
     if (m[1].startsWith('concept:')) { const id = m[1].slice(8); return CONCEPTS[id] ? <button key={i} className="conceptlink" onClick={() => open(id)} title={CONCEPTS[id].short}>{m[2]}</button> : <span key={i}>{m[2]}</span>; }
     return <span key={i} className={'btnref ref-' + m[1]}>{m[2]}</span>; })}</>;
@@ -680,19 +688,4 @@ export function RobotHUD() {
 const BuildIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><path d="M5.5 10v9.5h5v-5h3v5h5V10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="m17 3 4 4-1.5 1.5-4-4z" fill="currentColor" /></svg>;
 export function BuildButton({ onClick, className = 'ghost' }) {
   return <button className={className + ' buildbtn'} onClick={onClick} data-tip="Design your own room and test with OK-Robot" aria-label="Build: design your own room and test with OK-Robot"><BuildIcon /><span>Build</span></button>;
-}
-
-// ---------------- concept overlay (content lives in src/concepts/) ----------------
-export function ConceptOverlay() {
-  const s = useStore(); const c = s.concept && CONCEPTS[s.concept];
-  useEffect(() => { const k = e => e.key === 'Escape' && s.closeConcept(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
-  if (!c) return null; const C = c.Component; const scan = s.scan && (!s.roomId || s.scan.roomId === s.roomId) ? s.scan : s.scan;
-  return (
-    <div className="concept" role="dialog" aria-modal="true" aria-label={c.title}>
-      <div className="concept-card">
-        <header><span>Go deeper</span><h2>{c.title}</h2><button onClick={s.closeConcept} aria-label="Close">✕</button></header>
-        <div className="concept-body"><Suspense fallback={<p className="c-note">Loading…</p>}><C scan={scan} room={s.roomId ? room(s.roomId) : null} close={s.closeConcept} /></Suspense></div>
-      </div>
-    </div>
-  );
 }

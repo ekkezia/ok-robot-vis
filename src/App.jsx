@@ -5,7 +5,7 @@ import { OverlayCards } from './OverlayCards.jsx';
 import { watch as watchSfx } from './sfx.jsx';
 watchSfx(); // sound effects follow the store; see src/sfx.jsx
 import { useStore, live } from './store.js';
-import { Stepper, Explainer, Chat, StalePrompt, Phone, ServerView, Minimap, CommandBar, NavCard, Result, Intro, Anchors, Profile, BuildPanel, BuildToolbar, PovBadge, PovTransition, RobotHUD, ConceptOverlay, GraspScene, PhonePointers, Welcome, NavControls } from './UI.jsx';
+import { Stepper, Explainer, Chat, StalePrompt, Phone, ServerView, Minimap, CommandBar, NavCard, Result, Intro, Anchors, Profile, BuildPanel, BuildToolbar, PovBadge, PovTransition, RobotHUD, GraspScene, PhonePointers, Welcome, NavControls } from './UI.jsx';
 
 const FP = ['enter', 'command', 'result'];
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -70,7 +70,6 @@ export default function App() {
         <PovTransition />
       </div>
       <Explainer />
-      <ConceptOverlay />
       <Welcome />
     </div>
   );
