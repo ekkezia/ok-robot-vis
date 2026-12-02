@@ -40,6 +40,9 @@ The four rooms (kitchen, living room, bedroom, office) and four characters were 
 - Overlay cards use live words too (`{A} {B} {C} {Q} {name} {near}`, and `svg: ctx => …`; see the header of overlays.js).
 - Depth range raised to 6 m for the bigger room (`DEPTH_RANGE` in sim.js). Build mode's "+ Room" button removed (the code for extra rooms is still in store.js but assumes the old 5 × 4 slots).
 
+## Sound effects (1 Dec 2026)
+`src/sfx.jsx`: all sounds are synthesized with the Web Audio API (no files). `watch()` (called once in App.jsx) subscribes to the store and plays a sound on each state change, so no component calls it directly. Edit or add sounds in `SFX`, and their triggers at the bottom of the file. Mute: speaker button at the end of the stepper (`SoundToggle`) or the M key; remembered in localStorage.
+
 ## Done this session
 1. Content recap generator (`scripts/recap.mjs`, `npm run recap`) → `docs/explainer.json`, `docs/overlays.json`.
 2. Overlay cards moved out of the sidebar onto the stage (were wrongly put in the explainer earlier), with slots, leader lines, fold/hide, collision rules.

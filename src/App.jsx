@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import Scene from './Scene.jsx';
 import { OverlayCards } from './OverlayCards.jsx';
+import { watch as watchSfx } from './sfx.jsx';
+watchSfx(); // sound effects follow the store; see src/sfx.jsx
 import { useStore, live } from './store.js';
 import { Stepper, Explainer, Chat, StalePrompt, Phone, ServerView, Minimap, CommandBar, NavCard, Result, Intro, Anchors, Profile, BuildPanel, BuildToolbar, PovBadge, PovTransition, RobotHUD, ConceptOverlay, GraspScene, PhonePointers, Welcome, NavControls } from './UI.jsx';
 

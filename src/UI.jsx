@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CONCEPTS } from './concepts/index.js';
+import { SoundToggle } from './sfx.jsx';
 import { OverlayCards, beatInfo, nextBeat } from './OverlayCards.jsx';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -27,6 +28,7 @@ export function Stepper() {
         <select value={s.stage} onChange={e => s.goStage(e.target.value)} aria-label="Go to step">
           {STAGES.map(([k, l], i) => <option key={k} value={k} disabled={k !== s.stage && !s.canGo(k)}>{i + 1}. {l}</option>)}
         </select></label>
+      <SoundToggle />
     </div>
   );
 }

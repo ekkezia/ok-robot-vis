@@ -623,3 +623,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .navview{display:flex;border:1px solid #334155;border-radius:10px;overflow:hidden;flex:none}
 .navview button{background:transparent;border:0;color:#94a3b8;font:700 12.5px Nunito,sans-serif;padding:0 10px;min-height:40px}
 .navview button.on{background:#1e3a5f;color:#e2e8f0}
+
+/* sound on/off in the stepper */
+.sfx-toggle{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;flex:none;cursor:pointer}
+.sfx-toggle:hover{background:#efe6d3;color:var(--ink)}.sfx-toggle[aria-pressed="true"]{color:var(--ink)}
+.app.stage-server .sfx-toggle{color:#94a3b8}.app.stage-server .sfx-toggle:hover{background:#1e3a5f;color:#e2e8f0}
