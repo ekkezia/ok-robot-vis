@@ -35,7 +35,7 @@ export function Stepper() {
 
 function explainKey(s) { if (s.build) return 'build'; if (s.stage === 'server') return s.serverStep; return s.stage; }
 
-const conceptIds = (e) => [...new Set([...e.body.flatMap(p => [...String(p).matchAll(/\[\[concept:([a-z0-9_-]+)\|/g)].map(m => m[1])), ...(e.concepts || [])])].filter(id => CONCEPTS[id]);
+const conceptIds = (e) => [...new Set([...(e.concepts || []), ...e.body.flatMap(p => [...String(p).matchAll(/\[\[concept:([a-z0-9_-]+)\|/g)].map(m => m[1]))])].filter(id => CONCEPTS[id]);
 
 export function Explainer() {
   const s = useStore(); const k = explainKey(s); const e = EXPLAIN[k] || EXPLAIN.overview;
@@ -51,7 +51,7 @@ export function Explainer() {
         {e.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
         {conceptIds(e).map(id => <section key={id} id={`concept-${id}`} className="concept-inline"><h3>{CONCEPTS[id].title}</h3><Suspense fallback={<p className="c-note">Loading…</p>}>{(() => { const C = CONCEPTS[id].Component; return <C scan={s.scan} room={s.roomId ? room(s.roomId) : null} close={() => {}} />; })()}</Suspense></section>)}
         {e.facts && <dl>{e.facts.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
-        {s.stage === 'server' && <ServerLegend />}
+        {s.stage === 'server' && s.serverStep === 'voxel' && <ServerLegend />}
         <p className="src">Source: Liu et al., OK-Robot (NYU, AI at Meta, 2024). Perception here is simulated with ground truth plus noise.</p>
       </div>
     </aside>

@@ -44,21 +44,21 @@ export const EXPLAIN = {
     // facts: [['Keyframes used here', '24'], ['Image size here', '320 × 240'], ['Per frame', 'RGB + depth + pose'], ['Processing in the app', 'None']],
   },
   detect: {
-    title: 'Detecting objects with OWL-ViT',
+    title: 'Object Detection',
     body: [
-      'The first processing step is to find the objects in each frame. OK-Robot uses [[concept:owlvit|OWL-ViT]], an open-vocabulary detector from Google. A conventional detector can only recognize the categories it was trained on. OWL-ViT instead accepts text queries and searches the image for objects that match them.',
+      'The first processing step is to find the objects in each frame. OK-Robot uses [[concept:owlvit|OWL-ViT]], an open-vocabulary detector from Google. OWL-ViT accepts text queries and searches the image for objects that match them.',
       'OWL-ViT is built on a [[concept:vit|Vision Transformer]], which divides an image into small patches. For each patch, the model predicts a bounding box and an embedding, and compares that embedding with the embedding of each text query. A strong match indicates that the patch likely contains the queried object.',
-      'Because OWL-ViT needs a list of queries, OK-Robot supplies the 200 category names from ScanNet200, which cover most common household objects. Each detection consists of a box, a label and a confidence score. The authors chose OWL-ViT over another open-vocabulary detector, Detic, because it performed better in their preliminary tests.',
+      'Because OWL-ViT needs a list of queries, OK-Robot supplies the 200 category names from ScanNet200, which cover most common household objects. Each detection consists of a box, a label and a confidence score.',
       'Detection is the first stage where clutter causes errors. Objects partly hidden behind others may be missed, and similar categories, such as "mug" and "cup", can be confused. Both problems become more frequent as clutter increases.',
     ],
     concepts: ['vit', 'owlvit'],
   },
   segment: {
-    title: 'Outlining objects with SAM',
+    title: 'Object Segmentation',
     body: [
-      'A bounding box gives only a rough idea of where an object is: a box around a mug also contains part of the counter behind it. If those background pixels were kept, the robot\'s memory would mix the counter into its record of the mug.',
+      'A bounding box gives only a rough idea of where an object is: a box around a mug also contains part of the counter behind it. For grasping and semantic memory, the robot\'s needs a tighter boundary of the object.',
       'OK-Robot refines each box with [[concept:sam|Segment Anything (SAM)]], a segmentation model from Meta. SAM is promptable: given a box or a point, it returns the precise outline of the object at that location. OK-Robot uses OWL-ViT\'s boxes as the prompts.',
-      'The output is a mask, the set of pixels that belong to the object. All later stages use only these pixels.',
+      'The output is a mask, the set of pixels that belong to the object. All later stages use only these pixels for the corresponding object.',
     ],
     concepts: ['sam'],
   },

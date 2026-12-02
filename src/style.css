@@ -632,3 +632,18 @@ button{font:inherit;cursor:pointer;color:inherit}
 .sfx-toggle{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;flex:none;cursor:pointer}
 .sfx-toggle:hover{background:#efe6d3;color:var(--ink)}.sfx-toggle[aria-pressed="true"]{color:var(--ink)}
 .app.stage-server .sfx-toggle{color:#94a3b8}.app.stage-server .sfx-toggle:hover{background:#1e3a5f;color:#e2e8f0}
+/* ViT architecture diagram (src/concepts/ViTPatches.jsx), light theme */
+.vit-svg{width:100%;height:auto;display:block;margin:4px 0}
+.vit-svg .tx{fill:var(--ink);font-size:11px;text-anchor:middle;font-family:inherit}
+.vit-svg .box{fill:#fff;stroke:var(--ink);stroke-width:1}
+.vit-svg .tint{fill:#e3f6fa;stroke:var(--cyan);stroke-width:1}
+.vit-svg .blk{fill:var(--cream);stroke:var(--muted);stroke-width:1.2;stroke-dasharray:5 4}
+.vit-svg .ln{fill:none;stroke:var(--ink);stroke-width:1.2}
+.vit-svg .frame{fill:none;stroke:var(--line);stroke-width:1}
+.vit-svg .sel{fill:none;stroke:var(--cyan);stroke-width:2.5}
+.concept-inline .c-patch{align-items:center}.concept-inline .c-patch img{width:112px;height:112px}
+.vit-svg .sm{font-size:10px}.vit-svg .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;fill:var(--ink)}
+.vit-svg .ttl{font-size:11.5px;font-weight:700;fill:var(--ink)}
+.vit-svg .lil{fill:#e6dcf7;stroke:#8b6fc9;stroke-width:1}.vit-svg .grn{fill:#d7f2dc;stroke:#3f9b57;stroke-width:1}.vit-svg .org{fill:#ffe6c7;stroke:#f28c28;stroke-width:1}
+.vit-svg .yel{fill:#fff4c2;stroke:#d9b92e;stroke-width:1}.vit-svg .blu{fill:#dbeafe;stroke:#4a90d9;stroke-width:1}
+.vit-svg [role=button]:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}.vit-svg .tog{fill:var(--cyan)}
