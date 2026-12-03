@@ -6,7 +6,7 @@ Last session: 30 Nov 2026. Read this, then `README.md`, before changing anything
 OK-Robot Vis: an interactive, simulated explainer of the OK-Robot paper (Liu et al., NYU + AI at Meta, 2024, arXiv 2401.12202) for NYU ROB-GY 6203 Robot Perception. Group project: Kezia (owner, repo `ekkezia/ok-robot-vis`) and Arya (writes the overlay card content in `src/data/overlays.js`).
 Stack: Vite + React + react-three-fiber + zustand, single-file build (`vite-plugin-singlefile`), KaTeX for math (MathML output). GitHub Actions deploys (`.github/workflows/deploy.yml`).
 
-Flow (stepper): **House → Meet → Scan & upload (phases `record` → `saved` → `uploading`, `scanPhase` in the store) → Server (detect, segment, embed, voxel, obstacle) → Command → Navigate (retrieve, stand, astar, drive, grasp, drop) → Result**. All perception is simulated from scene ground truth plus noise (`src/sim/sim.js`).
+Flow (stepper): **House → Meet → Scan & upload (phases `record` → `saved` → `uploading`, `scanPhase` in the store) → Processing (stage id `server`; detect, segment, embed, voxel, obstacle) → Command → Navigate (retrieve, stand, astar, drive, grasp, drop) → Result**. All perception is simulated from scene ground truth plus noise (`src/sim/sim.js`).
 
 ## Which file to edit
 | You want to change | Edit | Notes |

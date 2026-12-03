@@ -49,7 +49,7 @@ function useCrops(scan, n = 4) {
   const [crops, setCrops] = useState([]);
   useEffect(() => {
     if (!scan) return; let dead = false;
-    const best = {}; scan.frames.forEach((f, fi) => f.detections.forEach(d => { if (!best[d.label] || best[d.label].d.score < d.score) best[d.label] = { d, fi }; }));
+    const best = {}; scan.frames.forEach((f, fi) => f.detections.forEach(d => { if (d.label === 'object') return; if (!best[d.label] || best[d.label].d.score < d.score) best[d.label] = { d, fi }; }));
     const pick = Object.values(best).sort((a, b) => b.d.score - a.d.score).slice(0, n);
     Promise.all(pick.map(c => new Promise(res => {
       const im = new Image(); im.onload = () => {
@@ -80,9 +80,9 @@ function ClipDiagram({ crops }) {
       <defs><marker id="clip-ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--ink)" /></marker></defs>
       {/* a) contrastive pre-training */}
       <text className="ttl" x="2" y="14">1 · Contrastive pre-training</text>
-      {[2, 1, 0].map(k => <g key={k}><rect className="lil" x={2 + 4 * k} y={26 + 4 * k} width="100" height="18" rx="3" />{k === 0 && <text className="mono" x="6" y="38">{trunc('a photo of a ' + labels[0], 16)}</text>}</g>)}
+      {[2, 1, 0].map(k => <g key={k}><rect className="lil" x={2 + 4 * k} y={26 + 4 * k} width="106" height="18" rx="3" />{k === 0 && <text className="mono" x="6" y="38">{trunc('a photo of a ' + labels[0], 17)}</text>}</g>)}
       {arrow(112, 40, 118, 42)}
-      <polygon className="lil" points="118,26 178,34 178,50 118,58" /><text className="tx sm" x="146" y="39">Text</text><text className="tx sm" x="146" y="51">encoder</text>
+      <polygon className="lil" points="118,22 178,34 178,50 118,62" /><text className="tx sm" x="142" y="38">Text</text><text className="tx sm" x="142" y="50">encoder</text>
       {arrow(178, 42, 195, 42)}
       {nm.map((n, k) => <g key={k}>{cell(196 + 32 * k, 30, 32, 24, 'lil', n === '…' ? '…' : 'T' + n)}</g>)}
       {[2, 1, 0].map(k => <g key={k}>{img(crops[k], 2 + 5 * k, 96 + 5 * k, 34)}</g>)}

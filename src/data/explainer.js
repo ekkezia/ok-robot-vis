@@ -63,7 +63,7 @@ export const EXPLAIN = {
     concepts: ['sam'],
   },
   embed: {
-    title: 'Semantic representation',
+    title: 'Semantic Representation',
     body: [
       'To search its memory (built in the next section) with a natural language query of the object, the robot needs a way to compare images with text. [[concept:clip|CLIP]] (OpenAI), provides this mapping. It was trained on a very large collection of images paired with captions, and it maps both images and text into a shared vector space where matching pairs lie close together.',
       'Each detected object is passed through CLIP\'s image encoder, producing an embedding vector. When a command arrives later, its text is passed through CLIP\'s text encoder, and the dot product of the two vectors measures how well they match.',
@@ -73,20 +73,20 @@ export const EXPLAIN = {
     // facts: [['Vector size here (simulated)', '48'], ['Real CLIP ViT-B', '512']],
   },
   voxel: {
-    title: 'Building a 3D semantic memory',
+    title: '3D Semantic Map',
     body: [
       'The next step combines the objects from every frame into a single 3D map. Every masked pixel has a depth and every frame has a known pose, so each pixel can be placed at a point in the room through [[concept:backproj|back-projection]]. The result is a point cloud in which every point carries the CLIP vector of the object it came from.',
-      'The room is then divided into 5 cm cubes, called voxels. Each voxel stores the average of the CLIP vectors that fall inside it, weighted by the detector\'s confidence, so that confident detections count for more than uncertain ones. The paper calls this map a VoxelMap.',
-      'The VoxelMap is the robot\'s entire memory of the home. It is fixed once the scan is processed, so if an object is moved afterwards, the map still records its old position.',
+      'The room is then divided into voxels as 5 cm cubes. Each voxel stores the average of the CLIP vectors that fall inside it, weighted by the detector\'s confidence, so that confident detections count for more than uncertain ones. The paper calls this map a VoxelMap.',
+      'The VoxelMap is the robot\'s entire memory of the home. It is fixed once the scan is processed, so if an object is moved afterwards, the map still retains its old position.',
     ],
     concepts: ['backproj'],
-    facts: [['Voxel size', '5 cm'], ['Each voxel stores', 'average CLIP vector + weight']],
+    facts: [['Voxel size', '5 cm']],
   },
   obstacle: {
-    title: 'Mapping where the robot can drive',
+    title: '2D Navigation Map',
     body: [
-      'The VoxelMap records which objects are where, but navigation needs to answer a simpler question: where can the robot drive? To answer it, OK-Robot projects the map onto a 2D grid of 10 cm cells covering the floor.',
-      'A cell is marked occupied if voxels lie between the floor and a set ceiling height. A cell where the scan saw neither floor nor anything above it is marked unexplored. The robot treats both kinds of cell as impassable. Each occupied cell is then padded by 20 cm to account for the robot\'s size and turning radius. As a result, any path through the remaining free cells keeps the robot clear of furniture.',
+      'While the VoxelMap records object locations, the navigation needs to answer a simpler question: where can the robot drive? To answer it, OK-Robot projects the map onto a 2D grid of 10 cm cells covering the floor.',
+      'A cell is marked occupied if any voxels lie between the floor and a set ceiling height. A cell where the scan saw neither floor nor anything above it is marked unexplored. The robot treats both kinds of cell as impassable. Each occupied cell is then padded by 20 cm to account for the robot\'s size and turning radius. As a result, any path through the remaining free cells keeps the robot clear of furniture.',
       'The minimap shows this grid for the rest of the task.',
     ],
     concepts: [],

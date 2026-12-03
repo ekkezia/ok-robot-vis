@@ -88,11 +88,12 @@ button{font:inherit;cursor:pointer;color:inherit}
 .server{position:absolute;inset:0;bottom:var(--sheet);background:var(--dark);color:#e2e8f0;z-index:40;display:flex;flex-direction:column;font-family:'JetBrains Mono',monospace}
 .server header{display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid #1e3a5f;flex-wrap:wrap}
 .server header b{color:var(--glow)}.server header span{color:#64748b;font-size:12px}
-.server nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto}
+.server nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;justify-content:flex-end;min-width:0}
 .server nav button{background:var(--dark2);border:1px solid #1e3a5f;border-radius:8px;color:#94a3b8;padding:6px 10px;font-size:12px;white-space:nowrap;min-height:36px}
 .server nav button.on{background:var(--glow);color:var(--dark);border-color:var(--glow)}.server nav button.done{color:#e2e8f0}
 .server .body{flex:1;min-height:0;padding:14px 16px;overflow:auto}
 .server footer{display:flex;align-items:center;gap:12px;padding:10px 16px max(10px,env(safe-area-inset-bottom));border-top:1px solid #1e3a5f}
+.server footer .povbadge{position:static;transform:none;top:auto;left:auto;flex:none;align-self:center}
 .server footer .primary{background:var(--glow);color:var(--dark);margin-left:auto;font-family:Nunito,sans-serif}
 .log{font-size:12px;color:#a7f3d0;overflow-wrap:anywhere}
 .framepanel{display:flex;flex-direction:column;gap:10px;height:100%}
@@ -647,3 +648,6 @@ button{font:inherit;cursor:pointer;color:inherit}
 .vit-svg .lil{fill:#e6dcf7;stroke:#8b6fc9;stroke-width:1}.vit-svg .grn{fill:#d7f2dc;stroke:#3f9b57;stroke-width:1}.vit-svg .org{fill:#ffe6c7;stroke:#f28c28;stroke-width:1}
 .vit-svg .yel{fill:#fff4c2;stroke:#d9b92e;stroke-width:1}.vit-svg .blu{fill:#dbeafe;stroke:#4a90d9;stroke-width:1}
 .vit-svg [role=button]:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}.vit-svg .tog{fill:var(--cyan)}
+
+/* narrow desktop: the stage is ~600px wide beside the sidebar, so only the current step shows its name */
+@media (min-width:600px) and (max-width:1100px){.stepper li em{display:none}.stepper li.on em{display:inline}}

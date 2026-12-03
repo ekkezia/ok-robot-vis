@@ -224,7 +224,7 @@ function StageCards() {
       const q = sel => [...L.parentElement.querySelectorAll(sel)].filter(visible).map(el => rel(el, B));
       // keep clear of: top bars, minimap (left), phone / grasp panel (right), profile + bottom bar (bottom)
       const bottomBar = q('.bottom > *'); // the chat bubble may sit at the top (enter/scan/upload) or the bottom
-      const tops = q('.stepper, .povbadge, .server header, .buildbar').concat(bottomBar.filter(r => r.top < H * 0.3)); const top0 = Math.max(64, ...tops.map(r => r.bottom)) + 10;
+      const tops = q('.stepper, .povbadge:not(.server .povbadge), .server header, .buildbar').concat(bottomBar.filter(r => r.top < H * 0.3)); const top0 = Math.max(64, ...tops.map(r => r.bottom)) + 10;
       const leftObs = q('.minimap'); const rightObs = q('.phonewrap:not(.lowered), .grasppanel').filter(r => r.left > W * 0.55);
       const xL = Math.max(M, ...leftObs.map(r => r.right + M)); const xR = Math.min(W - M, ...rightObs.map(r => r.left - M)) - CARD_W;
       const xLc = Math.min(xL, W / 2 - CARD_W - M);

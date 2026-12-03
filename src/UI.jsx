@@ -178,7 +178,7 @@ export function PhonePointers() {
 export function ServerView() {
   const s = useStore(); if (s.stage !== 'server' || !s.scan) return null;
   const i = SERVER_STEPS.indexOf(s.serverStep);
-  const NAMES = ['OWL-ViT', 'SAM', 'CLIP', 'VoxelMap', 'Obstacles'];
+  const NAMES = SERVER_STEPS.map(k => EXPLAIN[k].title);
   const { more, bi, n } = beatInfo(s); // more card sets left for this model → the arrow steps them first
   const nextName = i < SERVER_STEPS.length - 1 ? NAMES[i + 1] : 'the command';
   const next = () => (more ? nextBeat() : i < SERVER_STEPS.length - 1 ? s.setServerStep(SERVER_STEPS[i + 1]) : s.toCommand());
@@ -192,7 +192,7 @@ export function ServerView() {
         {s.serverStep === 'voxel' && <VoxelPanel />}
         {s.serverStep === 'obstacle' && <ObstaclePanel />}
       </div>
-      <footer><Log step={s.serverStep} />{more
+      <footer><PovBadge inline /><Log step={s.serverStep} />{more
         ? <button className="primary arrowbtn" onClick={next} aria-label={`Next card (${bi + 2} of ${n})`} data-tip={`Next card · ${bi + 2}/${n}`}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
         : <button className="primary gonext" onClick={next}>Go to {nextName} <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}</footer>
     </div>
@@ -650,8 +650,8 @@ export function PovIcon({ pov, size = 14 }) {
 }
 export function povOf(s) { if (s.build || s.stage === 'overview') return 'house'; if (s.stage === 'server') return 'server'; if (s.stage === 'nav') return 'robot'; return 'char'; }
 function povText(s, pov) { const r = s.roomId && room(s.roomId); return { house: ['House view', 'Pick a person or build'], server: ["Robot's computer", 'Processing your scan'], robot: s.navView === 'orbit' ? ['Orbiting the robot', 'Free camera around the robot'] : ["Robot's head camera", 'You are seeing what the robot sees'], char: [r ? (r.character.name === 'You' ? 'Your eyes' : `${r.character.name}'s eyes`) : 'First person', 'First-person view'] }[pov]; }
-export function PovBadge() {
-  const s = useStore(); const pov = povOf(s); if (pov === 'house') return null; const [t, sub] = povText(s, pov); const r = s.roomId && room(s.roomId);
+export function PovBadge({ inline = false }) {
+  const s = useStore(); const pov = povOf(s); if (pov === 'house') return null; if (pov === 'server' && !inline) return null; const [t, sub] = povText(s, pov); const r = s.roomId && room(s.roomId); // on the Processing screen the badge lives in ServerView's footer (inline)
   if (s.povFx) return null; // appears once the transition has finished
   return <div className={'povbadge pov-' + pov} style={{ '--c': pov === 'char' ? r?.character.color : undefined }}><span className="pb-icon"><PovIcon pov={pov} size={15} /></span>{'Viewing as: '}<b>{t}</b></div>;
 }

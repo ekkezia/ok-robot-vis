@@ -4,7 +4,7 @@ import * as S from './sim/sim.js';
 
 export const STAGES = [
   ['overview', 'House'], ['enter', 'Meet'], ['scan', 'Scan & upload'],
-  ['server', 'Server'], ['command', 'Command'], ['nav', 'Navigate'], ['result', 'Result'],
+  ['server', 'Processing'], ['command', 'Command'], ['nav', 'Navigate'], ['result', 'Result'],
 ];
 export const SERVER_STEPS = ['detect', 'segment', 'embed', 'voxel', 'obstacle'];
 if (typeof window !== 'undefined') window.__live = null;

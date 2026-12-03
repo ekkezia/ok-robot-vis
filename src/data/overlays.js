@@ -111,7 +111,7 @@ export const OVERLAYS = [
 
  { key: 'voxel', title: 'VoxelMap', beats: [{ id: 'all', caption: 'Building the 3D memory.', cards: [
    { kind: 'pin', place: 'tr', title: 'Object pixels rise into 3D and pool into 5 cm cubes', pin: { anchor: 'voxel' }, svg: FIG.voxel, readout: ['cube ({i}, {j}, {k}) · {n} points · reads "{label}"'], src: 'OK-Robot Sec. II-A' },
-   { kind: 'pin', place: 'tr', title: 'Confident sightings outvote shaky ones', pin: { anchor: 'confidence' }, svg: FIG.confidence, readout: ['total confidence {w}'] },
+   { kind: 'pin', place: 'tr', title: 'Confident predictions outweigh uncertain ones', pin: { anchor: 'confidence' }, svg: FIG.confidence, readout: ['total confidence {w}'] },
    { kind: 'note', place: 'tr', title: 'Built once: if things move later, the memory is out of date', src: 'OK-Robot Sec. V' } ] }] },
 
  { key: 'obstacle', title: 'Obstacle map', beats: [{ id: 'all', caption: 'Flattening the memory into a floor plan.', cards: [

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-02T08:43:47.253Z",
+  "generated": "2026-12-03T00:36:26.634Z",
   "source": "src/data/overlays.js (content by Arya), rendered by src/OverlayCards.jsx over the stage",
   "placeSlots": {
     "tl": "top left",
@@ -39,7 +39,7 @@
       "storyboardFrame": "scan",
       "beats": [
         {
-          "id": "all",
+          "id": "record",
           "caption": "One phone video is all the robot will ever know about this room.",
           "advances": "follows the animation",
           "cards": [
@@ -84,19 +84,46 @@
               "source": "OK-Robot Sec. II-A"
             }
           ]
-        }
-      ]
-    },
-    {
-      "key": "upload",
-      "title": "Upload",
-      "storyboardFrame": "upload",
-      "beats": [
+        },
         {
-          "id": "all",
+          "id": "saved",
           "caption": "The video goes to a GPU computer.",
-          "advances": "pager (‹ ›)",
+          "advances": "follows the animation",
           "cards": [
+            {
+              "kind": "pin",
+              "place": "mr",
+              "title": "Every frame stores colour, depth and where the phone was",
+              "figureLabels": [
+                "colour",
+                "camera",
+                "depth",
+                "LiDAR",
+                "pose",
+                "ARKit",
+                "lens K",
+                "intrinsics",
+                "phone path",
+                "hover for the math",
+                "frame k = (I_k, D_k, K, T_k)",
+                "T_k = [R t; 0 1] ∈ SE(3): phone → room"
+              ],
+              "readout": [
+                "frame {k} of {n} · depth {dmin}–{dmax} m"
+              ],
+              "source": "OK-Robot Sec. II-A",
+              "interactive": {
+                "pinnedTo": "phone-depth",
+                "element": "Phone · live depth feed",
+                "behaviour": "leader line to the element; hover/focus the card to highlight it",
+                "liveFields": [
+                  "k",
+                  "n",
+                  "dmin",
+                  "dmax"
+                ]
+              }
+            },
             {
               "kind": "note",
               "place": "tl",
@@ -325,7 +352,7 @@
             {
               "kind": "pin",
               "place": "tr",
-              "title": "Confident sightings outvote shaky ones",
+              "title": "Confident predictions outweigh uncertain ones",
               "figureLabels": [
                 "sure \"bowl\"",
                 "shaky \"table\"",
