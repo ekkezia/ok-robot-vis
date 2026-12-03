@@ -69,7 +69,6 @@ const FIG = {
     ['f = g + h', 'g = distance + λ·s₃ near furniture']),
   face: fig(240, 50, `<circle cx="40" cy="26" r="9" fill="#e9ecef"/><path d="M40 26L96 26" stroke="${C.ok}" stroke-width="2" marker-end="url(#okv-a)"/><circle cx="110" cy="26" r="6" fill="${C.A}"/>` + t(40, 46, 'stand-point', C.faint, 8.5, 'middle') + t(110, 46, 'target', C.faint, 8.5, 'middle') + t(134, 24, 'turn to face it,', C.dim, 9) + t(134, 36, 'arm toward the target', C.dim, 9),
     ['heading = atan2(y_o − y*, x_o − x*)']),
-  chain: fig(240, 40, ['drive', 'grasp', 'drive', 'drop'].map((s, i) => bx(2 + i * 60, 4, 50, 22, s, [C.ok, C.grasp, C.ok, C.Cc][i])).join('') + [0, 1, 2].map(i => ar(52 + i * 60, 15, 62 + i * 60, 15)).join('') + t(120, 38, 'fixed order · nothing checks the step before', C.faint, 8.5, 'middle')),
   graspfilter: fig(240, 70, `<rect x="4" y="4" width="120" height="58" rx="3" fill="#26303a"/><ellipse cx="64" cy="36" rx="30" ry="12" fill="#ff74b0" fill-opacity=".35" stroke="#ff74b0"/>` +
     [[52, 34, 1], [70, 40, 1], [80, 32, 1], [16, 14, 0], [110, 54, 0], [30, 54, 0], [106, 12, 0]].map(([x, y, k]) => `<circle cx="${x}" cy="${y}" r="4" fill="${k ? C.ok : C.bad}"/>`).join('') +
     t(132, 18, 'AnyGrasp: grasps', C.dim, 9) + t(132, 30, 'on everything', C.dim, 9) + t(132, 46, 'LangSAM mask of', C.dim, 9) + t(132, 58, 'the named object', '#ff74b0', 9),
@@ -133,8 +132,7 @@ export const OVERLAYS = [
    { kind: 'pin', place: 'mr', title: 'A* finds the shortest route, paying extra to pass close to furniture', pin: { anchor: 'minimap' }, svg: FIG.astar, readout: ['{len} m · {expanded} cells tried'], src: 'OK-Robot Sec. II-A; A* (Hart et al. 1968)' } ] }] },
 
  { key: 'nav.drive', title: 'Drive', beats: [{ id: 'all', caption: 'Driving and turning.', cards: [
-   { kind: 'pin', place: 'mr', title: 'It drives the route, then turns to face the target', pin: { anchor: 'robot' }, svg: FIG.face, src: 'OK-Robot Sec. II-A' },
-   { kind: 'note', place: 'bl', title: 'No step checks whether the last one worked', svg: FIG.chain, src: 'OK-Robot Sec. II-D' } ] }] },
+   { kind: 'pin', place: 'mr', title: 'It drives the route, then turns to face the target', pin: { anchor: 'robot' }, svg: FIG.face, src: 'OK-Robot Sec. II-A' } ] }] },
 
  { key: 'nav.grasp', title: 'Grasp', beats: [{ id: 'all', caption: 'Picking it up.', cards: [
    { kind: 'pin', place: 'tl', title: 'Grasps are proposed everywhere; the flattest good one on the named object wins', pin: { anchor: 'object' }, svg: FIG.graspfilter, readout: ['score {S} · tilt {theta}° → {final}'], src: 'OK-Robot Sec. II-B; AnyGrasp; LangSAM' } ] }] },

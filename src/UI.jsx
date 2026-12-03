@@ -439,7 +439,10 @@ const DROP_BEATS = [
 ];
 function GraspPanel({ nav, t, chip }) {
   const h = nav.head; const isDrop = h.kind === 'drop'; const beats = isDrop ? DROP_BEATS : GRASP_BEATS;
-  let bi = 0; beats.forEach(([at], i) => { if (t >= at) bi = i; }); const beat = beats[bi][1];
+  let auto = 0; beats.forEach(([at], i) => { if (t >= at) auto = i; });
+  // The tabs follow the animation until the viewer clicks one; then the viewer's choice sticks (reset for each new grasp/drop view).
+  const [picked, setPicked] = useState(null); useEffect(() => { setPicked(null); }, [h.kind, h.rgb]);
+  const bi = picked ?? auto; const beat = beats[bi][1];
   const cv = useRef(); const img = useRef(null); const [ready, setReady] = useState(false);
   useEffect(() => { const im = new Image(); im.onload = () => { img.current = im; setReady(r => !r); }; im.src = h.rgb; }, [h.rgb]);
   useEffect(() => {
@@ -465,7 +468,7 @@ function GraspPanel({ nav, t, chip }) {
       <header><span>{isDrop ? 'Drop' : 'Grasp'} · head camera</span><b>{beats[bi][2]}</b></header>
       <div className="gp-view"><canvas ref={cv} width={S.IMG_W} height={S.IMG_H} />
         <i className="gp-q">{isDrop ? 'LangSam: ' : beat === 'look' || beat === 'propose' ? '' : 'LangSam: '}{(isDrop || !['look', 'propose'].includes(beat)) && <em className={isDrop ? 'ref-C' : 'ref-A'}>"{h.query}"</em>}</i></div>
-      <ol className="gp-steps">{beats.map(([, id, name], i) => <li key={id} className={i < bi ? 'done' : i === bi ? 'on' : ''}>{name}</li>)}</ol>
+      <ol className="gp-steps">{beats.map(([, id, name], i) => <li key={id} className={i < bi ? 'done' : i === bi ? 'on' : ''}><button type="button" aria-pressed={i === bi} onClick={() => setPicked(i)}>{name}</button></li>)}</ol>
       <p>{beats[bi][3]}</p>
       {!isDrop && <div className="gp-read">
         {beat !== 'look' && <span>{h.grasps.length} grasps proposed</span>}
