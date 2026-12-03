@@ -52,7 +52,6 @@ export function Explainer() {
         {conceptIds(e).map(id => <section key={id} id={`concept-${id}`} className="concept-inline"><h3>{CONCEPTS[id].title}</h3><Suspense fallback={<p className="c-note">Loading…</p>}>{(() => { const C = CONCEPTS[id].Component; return <C scan={s.scan} room={s.roomId ? room(s.roomId) : null} close={() => {}} />; })()}</Suspense></section>)}
         {e.facts && <dl>{e.facts.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
         {s.stage === 'server' && s.serverStep === 'voxel' && <ServerLegend />}
-        <p className="src">Source: Liu et al., OK-Robot (NYU, AI at Meta, 2024). Perception here is simulated with ground truth plus noise.</p>
       </div>
     </aside>
   );
