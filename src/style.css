@@ -653,3 +653,14 @@ button{font:inherit;cursor:pointer;color:inherit}
 @media (min-width:600px) and (max-width:1100px){.stepper li em{display:none}.stepper li.on em{display:inline}}
 .vit-svg .go{cursor:pointer}.vit-svg .go:hover rect{stroke:var(--cyan);stroke-width:2}
 .vit-svg .lbl{text-anchor:start}.vit-svg .halo{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+
+/* simplified character card: only clutter, shuffle and build */
+.profile.simple{padding:10px 12px;width:280px}
+.profile.simple .pf-room{border-top:0;padding-top:0}
+@media (max-width:599px){.profile.simple{left:10px;right:auto;top:auto;bottom:calc(10px + var(--sheet));border-radius:16px;max-width:none;width:calc(100% - 20px)}}
+
+/* full-screen map: obvious ways back (⤡ top-right, click the map, Esc, Close) */
+.minimap.full .expand.shrink{top:14px;right:14px;width:40px;height:40px;font-size:20px;background:#7cf0ff;color:#0b1220;z-index:2}
+.minimap.full canvas{cursor:zoom-out}
+.maptools{padding-right:44px}
+.maptools .ghost{background:#7cf0ff;color:#0b1220!important;border-color:#7cf0ff!important;font-weight:800}

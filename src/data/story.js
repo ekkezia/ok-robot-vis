@@ -12,7 +12,7 @@ export const STORY = {
   },
   lines: {
     hi: "Hi, I'm {name}. My whole place is one studio, so things drift everywhere: right now {example}. Before the robot can help, it has to see the room. Tap the [[rec|red record button]] on my phone and I'll turn around slowly.",
-    cmd: 'Tap the [[mic|mic]] and tell the robot what to move, or pick a suggestion.',
+    cmd: 'Pick a suggestion to tell the robot what to move.',
     scan: "Recording a 3D video now. I'll turn slowly so every corner gets captured.",
     saved: 'Done. The 3D video is ready right away, with no processing wait. Tap [[upload|Export & upload]] to send it to the robot\'s computer.',
     uploading: "Uploading to the robot's computer…",

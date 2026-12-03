@@ -295,14 +295,15 @@ export function Minimap() {
   useEffect(() => {
     if (!show) return; let raf; const draw = () => { const c = cv.current; if (c) paint(c, useStore.getState(), layers); raf = requestAnimationFrame(draw); }; draw(); return () => cancelAnimationFrame(raf);
   }, [show, layers]);
+  useEffect(() => { if (!full) return; const k = e => { if (e.key === 'Escape') useStore.getState().setMapFull(false); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [full]);
   if (!show) return null;
   return (
     <div className={'minimap' + (full ? ' full' : '') + (s.stage === 'nav' && !full && !s.povFx ? ' pov' : '') + (s.navIntro && !s.povFx ? ' map-intro' : '')} data-anchor={'minimap pinA pinC stand' + (s.stage === 'nav' ? ' robot' : '')}>
       {s.stage === 'nav' && !full && !s.povFx && <span className="maplabel"><i />Robot's map · live</span>}
       {s.navIntro && !s.povFx && !full && <span className="mapcallout">Watch the robot's map: it plans and drives here</span>}
-      <canvas ref={cv} width={S.GW * (full ? 12 : s.stage === 'nav' ? 7 : 4)} height={S.GD * (full ? 12 : s.stage === 'nav' ? 7 : 4)} onClick={() => !full && s.setMapFull(true)} />
+      <canvas ref={cv} width={S.GW * (full ? 12 : s.stage === 'nav' ? 7 : 4)} height={S.GD * (full ? 12 : s.stage === 'nav' ? 7 : 4)} onClick={() => s.setMapFull(!full)} title={full ? 'Click to shrink the map' : 'Click to enlarge the map'} />
       {full && <div className="maptools"><b>Robot's map</b>{Object.keys(layers).map(k => <label key={k}><input type="checkbox" checked={layers[k]} onChange={() => setLayers({ ...layers, [k]: !layers[k] })} />{{ heat: 'CLIP match', stand: 'Standing score', astar: 'A* search' }[k]}</label>)}<Candidates /><button className="ghost" onClick={() => s.setMapFull(false)}>Close</button></div>}
-      {!full && <button className="expand" onClick={() => s.setMapFull(true)} aria-label="Full-screen map">⤢</button>}
+      <button className={'expand' + (full ? ' shrink' : '')} onClick={() => s.setMapFull(!full)} aria-label={full ? 'Exit full-screen map' : 'Full-screen map'} title={full ? 'Shrink map (Esc)' : 'Enlarge map'}>{full ? '⤡' : '⤢'}</button>
     </div>
   );
 }
@@ -337,8 +338,8 @@ export function CommandBar() {
   return (
     <div className="command">
       {s.useOldMap && <p className="warn">Using the old map from before the room changed.</p>}
-      <Voice />
-      <p className="or">Or tap a suggestion:</p>
+      {/* Voice input hidden for now (speech recognition is unreliable); the Voice component is kept below. */}
+      <p className="or">Tap a suggestion:</p>
       <div className="chips" data-anchor="chip">{chips.length === 0 && <span className="muted">No movable objects yet. Add some in Build mode.</span>}{chips.map((c, i) => <button key={i} className={'chip' + (s.chip === c ? ' on' : '')} onClick={() => { s.pickChip(c); useStore.setState({ transcript: '' }); }}>Move the <b style={{ color: A_COL }}>{c.a}</b> from the <b style={{ color: B_COL }}>{c.b}</b> to the <b style={{ color: C_COL }}>{c.c}</b></button>)}</div>
       <button className="primary go" disabled={!s.chip} onClick={s.go}>Send to robot</button>
     </div>
@@ -578,20 +579,17 @@ export function Profile() {
       </div>
     );
   }
-  const pf = r.profile; const v = s.clutter[r.id]; const label = v < 20 ? 'Organized' : v < 60 ? 'Lived-in' : v < 85 ? 'Messy' : 'Truly cluttered';
+  // Character card, simplified: just the room controls (clutter, shuffle, build), shown when they can be used.
+  if (!['enter', 'command', 'result'].includes(s.stage)) return null;
+  const v = s.clutter[r.id]; const label = v < 20 ? 'Organized' : v < 60 ? 'Lived-in' : v < 85 ? 'Messy' : 'Truly cluttered';
   return (
-    <div className={'profile' + (open ? ' open' : '')}>
-      <button className="pf-head" onClick={() => setOpen(!open)} aria-expanded={open}><Avatar r={r} /><span><b>{r.character.name}</b><em>{pf.job}</em></span></button>
-      <div className="pf-body">
-        <div className="stats">{pf.stats.map(([k, v]) => <div key={k}><span>{k}</span><i><b style={{ width: v + '%', background: v < 34 ? '#e5484d' : v < 60 ? '#f2b33d' : '#3fb950' }} /></i></div>)}</div>
-        <p className="why"><b>Why OK-Robot:</b> {pf.why}</p>
-        {['enter', 'command', 'result'].includes(s.stage) && <div className="pf-room">
-          <label className="clutter" data-anchor="clutter"><span>Clutter <em>{label}</em></span><input type="range" min="0" max="100" value={v} onChange={e => s.setClutter(+e.target.value)} aria-label="Clutter level" /></label>
-          <div className="pf-tools">
-            <button className="iconbtn" onClick={s.shuffle} data-tip="Shuffle: rearrange objects at this clutter level" aria-label="Shuffle room"><ShuffleIcon /></button>
-            <button className="iconbtn" onClick={() => s.openBuild(r.id)} data-tip="Build: design your own room and test with OK-Robot" aria-label="Build: design your own room and test with OK-Robot"><BuildIcon /></button>
-          </div>
-        </div>}
+    <div className="profile simple">
+      <div className="pf-room">
+        <label className="clutter" data-anchor="clutter"><span>Clutter <em>{label}</em></span><input type="range" min="0" max="100" value={v} onChange={e => s.setClutter(+e.target.value)} aria-label="Clutter level" /></label>
+        <div className="pf-tools">
+          <button className="iconbtn" onClick={s.shuffle} data-tip="Shuffle: rearrange objects at this clutter level" aria-label="Shuffle room"><ShuffleIcon /></button>
+          <button className="iconbtn" onClick={() => s.openBuild(r.id)} data-tip="Build: design your own room and test with OK-Robot" aria-label="Build: design your own room and test with OK-Robot"><BuildIcon /></button>
+        </div>
       </div>
     </div>
   );

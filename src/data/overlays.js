@@ -139,8 +139,7 @@ export const OVERLAYS = [
  { key: 'nav.grasp', title: 'Grasp', beats: [{ id: 'all', caption: 'Picking it up.', cards: [
    { kind: 'pin', place: 'tl', title: 'Grasps are proposed everywhere; the flattest good one on the named object wins', pin: { anchor: 'object' }, svg: FIG.graspfilter, readout: ['score {S} · tilt {theta}° → {final}'], src: 'OK-Robot Sec. II-B; AnyGrasp; LangSAM' } ] }] },
 
- { key: 'nav.drop', title: 'Drop', beats: [{ id: 'all', caption: 'Letting go.', cards: [
-   { kind: 'pin', place: 'mr', title: 'It finds the middle of the target and lets go 20 cm above its near edge', pin: { anchor: 'pinC' }, svg: FIG.drop, readout: ['drop at z = {zmax} m'], src: 'OK-Robot Sec. II-C' } ] }] },
+ { key: 'nav.drop', title: 'Drop', beats: [{ id: 'all', caption: 'Letting go.', cards: [] }] }, // card removed (Kezia, 2 Dec): it repeated the drop panel and cluttered the view
 
  { key: 'result', title: 'Result', beats: [{ id: 'all', caption: 'How it went.', cards: [
    { kind: 'pin', place: 'mr', title: 'Why real runs fail', pin: { anchor: 'resultcard' }, svg: FIG.fails, src: 'OK-Robot Sec. III-D' },

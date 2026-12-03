@@ -192,7 +192,7 @@ export function OverlayCards({ mode = 'sheet' }) {
 
 function SheetCards() {
   const { s, key, o, beat, bi, n, auto, setManual, F } = useBeat();
-  if (!o || !beat) return null;
+  if (!o || !beat || !beat.cards.length) return null;
   return (
     <section className="ocards" aria-label="Up close">
       <Pager {...{ bi, n, auto, setManual }} />
@@ -214,7 +214,7 @@ function StageCards() {
   useEffect(() => setHover(false), [key, bi]); // a card that disappears under the mouse never sends mouseleave
   const [collapsed, setCollapsed] = useState({});
   const layer = useRef(null), svgRef = useRef(null); const cards = useRef([]); const autoFold = useRef({}); const since = useRef(0);
-  const off = !o || !beat || s.mapFull || s.build || s.povFx || s.welcome; // wait for POV transitions
+  const off = !o || !beat || !beat.cards.length || s.mapFull || s.build || s.povFx || s.welcome; // wait for POV transitions
   useEffect(() => { setCollapsed({}); autoFold.current = {}; since.current = performance.now(); }, [key, beat?.id]); // let panels finish sliding in before folding
 
   useLayoutEffect(() => {
