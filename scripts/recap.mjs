@@ -46,6 +46,7 @@ const explainer = {
     return {
       key, title: e.title,
       body: e.body.map(plain),
+      ...(e.note && { note: plain(e.note) }),
       facts: (e.facts || []).map(([k, v]) => ({ label: k, value: v })),
       inlineConceptLinks: links,
       goDeeperChips: e.concepts || [],
