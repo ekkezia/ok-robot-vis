@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-03T03:50:37.246Z",
+  "generated": "2026-12-03T04:38:51.352Z",
   "source": "src/data/overlays.js (content by Arya), rendered by src/OverlayCards.jsx over the stage",
   "placeSlots": {
     "tl": "top left",
@@ -641,19 +641,6 @@
                 "element": "robot",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it"
               }
-            },
-            {
-              "kind": "note",
-              "place": "bl",
-              "title": "No step checks whether the last one worked",
-              "figureLabels": [
-                "drive",
-                "grasp",
-                "drive",
-                "drop",
-                "fixed order · nothing checks the step before"
-              ],
-              "source": "OK-Robot Sec. II-D"
             }
           ]
         }
@@ -711,32 +698,7 @@
           "id": "all",
           "caption": "Letting go.",
           "advances": "follows the animation",
-          "cards": [
-            {
-              "kind": "pin",
-              "place": "mr",
-              "title": "It finds the middle of the target and lets go 20 cm above its near edge",
-              "figureLabels": [
-                "middle of target (medians)",
-                "+20 cm",
-                "let go",
-                "hover for the math",
-                "x_m, y_m = medians of target points"
-              ],
-              "readout": [
-                "drop at z = {zmax} m"
-              ],
-              "source": "OK-Robot Sec. II-C",
-              "interactive": {
-                "pinnedTo": "pinC",
-                "element": "Pin C (minimap / grasp panel)",
-                "behaviour": "leader line to the element; hover/focus the card to highlight it",
-                "liveFields": [
-                  "zmax"
-                ]
-              }
-            }
-          ]
+          "cards": []
         }
       ]
     },
