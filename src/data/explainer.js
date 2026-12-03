@@ -63,14 +63,14 @@ export const EXPLAIN = {
     concepts: ['sam'],
   },
   embed: {
-    title: 'Representing objects with CLIP',
+    title: 'Semantic representation',
     body: [
-      'To search its memory with ordinary language, the robot needs a way to compare images with text. [[concept:clip|CLIP]], developed by OpenAI, provides this. It was trained on a very large collection of images paired with captions, and it maps both images and text into a shared vector space where matching pairs lie close together.',
-      'Each detected object is passed through CLIP\'s image encoder, producing a vector that summarizes its appearance. When a command arrives later, its text is passed through CLIP\'s text encoder, and the dot product of the two vectors measures how well they match.',
-      'This shared space is what makes the memory searchable in plain language. It also explains a common failure: objects with similar meanings, such as a mug and a cup, have similar vectors and are easily mistaken for each other. In this demo, the vectors are simulated and much shorter than real CLIP vectors.',
+      'To search its memory (built in the next section) with a natural language query of the object, the robot needs a way to compare images with text. [[concept:clip|CLIP]] (OpenAI), provides this mapping. It was trained on a very large collection of images paired with captions, and it maps both images and text into a shared vector space where matching pairs lie close together.',
+      'Each detected object is passed through CLIP\'s image encoder, producing an embedding vector. When a command arrives later, its text is passed through CLIP\'s text encoder, and the dot product of the two vectors measures how well they match.',
+      'This shared vector space is what makes the memory searchable in natural language. It also explains a common failure: objects with similar meanings, such as a mug and a cup, have similar vectors and are easily mistaken for each other. In this demo, the vectors are simulated and much shorter than real CLIP vectors.',
     ],
     concepts: ['clip'],
-    facts: [['Vector size here (simulated)', '48'], ['Real CLIP ViT-B', '512']],
+    // facts: [['Vector size here (simulated)', '48'], ['Real CLIP ViT-B', '512']],
   },
   voxel: {
     title: 'Building a 3D semantic memory',
