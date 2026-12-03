@@ -28,24 +28,20 @@ export default function AStar() {
   const toggle = (k, add) => setWalls(w => { const n = new Set(w); add ? n.add(k) : n.delete(k); return n; });
   const hv = hover && shown.get(hover);
   return (
-    <div className="c-grid">
-      <div>
-        <div className="c-astar" style={{ gridTemplateColumns: `repeat(${W}, 1fr)` }} onPointerUp={() => (painting.current = null)} onPointerLeave={() => (painting.current = null)}>
+    <div>
+      <p>A* finds the shortest path between two cells on a grid. It keeps a list of cells waiting to be explored and always expands the one with the lowest estimated total cost, <b>f = g + h</b>, where <b>g</b> is the distance travelled from the start and <b>h</b> is a straight-line estimate of the distance left to the goal. Because h never overestimates the true distance, the first path A* completes is the shortest one. Because h pulls the search toward the goal, A* explores far fewer cells than a search that spreads out evenly.</p>
+      <p>Setting h to zero turns A* into Dijkstra's algorithm, which spreads out evenly in every direction. Weighting h heavily (greedy search) reaches the goal sooner but can return a longer route. OK-Robot runs A* on its 2D navigation map and adds a cost for passing close to obstacles, so its paths keep away from furniture.</p>
+      <p>Below, drag on the grid to draw or erase walls and compare the three modes. Green marks the start (the robot) and purple the goal (its standing spot). Light cells have been explored, darker cells were expanded most recently, and orange cells form the final path. Hover over a cell to see its g, h and f.</p>
+      <div className="c-astar" style={{ gridTemplateColumns: `repeat(${W}, 1fr)` }} onPointerUp={() => (painting.current = null)} onPointerLeave={() => (painting.current = null)}>
           {Array.from({ length: W * H }, (_, i) => { const x = i % W, y = Math.floor(i / W), k = `${x},${y}`; const isS = x === START[0] && y === START[1], isG = x === GOAL[0] && y === GOAL[1]; const c = shown.get(k);
             const cls = isS ? 'start' : isG ? 'goal' : walls.has(k) ? 'wall' : onPath.has(k) ? 'path' : c ? (c.i > step - 30 ? 'front' : 'closed') : '';
             return <i key={k} className={cls} onPointerDown={() => { if (isS || isG) return; painting.current = !walls.has(k); toggle(k, painting.current); }} onPointerEnter={() => { setHover(k); if (painting.current !== null && !isS && !isG) toggle(k, painting.current); }} />; })}
-        </div>
-        <p className="c-note">Drag on the grid to draw or erase walls. Green: start (robot). Purple: goal (standing spot). Pale: considered, dark: finished, cyan line: final path.</p>
       </div>
-      <div className="c-side">
-        <p>A* keeps a list of cells to try. It always expands the one with the lowest <b>f = g + h</b>: <b>g</b> is the distance travelled so far, <b>h</b> a straight-line guess of the distance left.</p>
-        <div className="c-chips">{[['astar', 'A* (h = distance)'], ['dijkstra', 'Dijkstra (h = 0)'], ['greedy', 'Greedy (h × 4)']].map(([k, l]) => <button key={k} className={k === mode ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>
-        <Stat k="Cells expanded" v={`${Math.min(step, res.order.length)} / ${res.order.length}`} />
-        <Stat k="Path length" v={res.path ? `${(res.path.length - 1)} steps` : done ? 'no path' : '…'} />
-        {hv && <Stat k={`Cell ${hover}`} v={`g ${hv.g.toFixed(1)} + h ${hv.h.toFixed(1)} = f ${(hv.g + hv.h).toFixed(1)}`} />}
-        <div className="c-chips"><button onClick={() => { setStep(0); setPlay(true); }}>Replay</button><button onClick={() => setWalls(new Set())}>Clear walls</button><button onClick={() => setWalls(defaultWalls())}>Reset</button></div>
-        <p>With h = 0 (Dijkstra) the search spreads evenly in all directions. A good h steers it toward the goal and still finds the shortest path, as long as h never overestimates. Inflate h too much (greedy) and it gets fast but can take a longer route. In OK-Robot's map each cell is 10 cm, and cells within 20 cm of furniture are treated as walls.</p>
-      </div>
+      <div className="c-chips">{[['astar', 'A* (h = distance)'], ['dijkstra', 'Dijkstra (h = 0)'], ['greedy', 'Greedy (h × 4)']].map(([k, l]) => <button key={k} className={k === mode ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>
+      <Stat k="Cells expanded" v={`${Math.min(step, res.order.length)} / ${res.order.length}`} />
+      <Stat k="Path length" v={res.path ? `${(res.path.length - 1)} steps` : done ? 'no path' : '…'} />
+      {hv && <Stat k={`Cell ${hover}`} v={`g ${hv.g.toFixed(1)} + h ${hv.h.toFixed(1)} = f ${(hv.g + hv.h).toFixed(1)}`} />}
+      <div className="c-chips"><button onClick={() => { setStep(0); setPlay(true); }}>Replay</button><button onClick={() => setWalls(new Set())}>Clear walls</button><button onClick={() => setWalls(defaultWalls())}>Reset</button></div>
     </div>
   );
 }

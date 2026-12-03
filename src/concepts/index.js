@@ -21,5 +21,5 @@ export const CONCEPTS = {
   sam: { title: 'Segment Anything (SAM): model and data engine', short: 'Promptable segmentation, the way OK-Robot uses it.', Component: lazy(() => import('./SamPrompt.jsx')) },
   clip: { title: 'CLIP: Contrastive Language–Image Pre-training', short: 'Why a dot product can match "mug" to a picture.', Component: lazy(() => import('./ClipSpace.jsx')) },
   backproj: { title: 'Back-projection: pixel to 3D point', short: 'Depth + camera model + pose = a point in the room.', Component: lazy(() => import('./BackProjection.jsx')) },
-  astar: { title: 'A* search, step by step', short: 'Cost so far + estimate to go. Draw walls and watch it plan.', Component: lazy(() => import('./AStar.jsx')) },
+  astar: { title: 'A* search', short: 'Cost so far + estimate to go. Draw walls and watch it plan.', Component: lazy(() => import('./AStar.jsx')) },
 };

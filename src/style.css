@@ -402,7 +402,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .concept-inline .c-rank i{background:#efe6d3}.concept-inline .c-rank em{color:var(--muted)}
 .concept-inline .c-input input{border-color:var(--line);background:#fff;color:var(--ink)}
 .concept-inline .c-astar{background:var(--line)}
-.concept-inline .c-astar i{background:#fff}.concept-inline .c-astar i.wall{background:var(--ink)}.concept-inline .c-astar i.closed{background:#a5dbe6}.concept-inline .c-astar i.front{background:#6cc5d6}.concept-inline .c-astar i.path{background:var(--cyan)}
+.concept-inline .c-astar i{background:#fff}.concept-inline .c-astar i.wall{background:var(--ink)}.concept-inline .c-astar i.closed{background:#d7eef3}.concept-inline .c-astar i.front{background:#7cc9d8}.concept-inline .c-astar i.path{background:var(--A)}.concept-inline .c-astar i.start{background:#22c55e}.concept-inline .c-astar i.goal{background:var(--C)}
 @media (max-width:760px){.c-grid{grid-template-columns:minmax(0,1fr)}.c-rank div{grid-template-columns:96px minmax(0,1fr) 36px}}
 
 /* ---------- grasp & drop scene ---------- */

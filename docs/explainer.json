@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-03T00:36:26.634Z",
+  "generated": "2026-12-03T01:20:25.664Z",
   "source": "src/data/explainer.js (sidebar) + src/concepts/ (inline sections)",
   "sections": [
     {
@@ -321,12 +321,13 @@
     },
     {
       "key": "command",
-      "title": "From a command to a location",
+      "title": "Querying the Semantic Map",
       "body": [
-        "A command takes the form \"move A from B to C\", where A is the object (orange), B is where it currently sits (blue), and C is where it should go (purple).",
-        "To find A, the robot encodes its name with CLIP's text encoder and compares the result with every voxel in memory. The highest-scoring voxel is its best estimate of where the object is.",
-        "B helps the robot choose between candidates. OK-Robot interprets \"A on B\" as \"A near B\": it takes the ten best-matching voxels for A and the fifty best for B, then selects the A voxel closest to any B voxel. This is how it can pick out the right mug when the room contains two.",
-        "You can speak the command or choose one of the suggestions. Voice input is an addition in this demo. OK-Robot itself takes typed text, and speech recognition simply converts your words into the same text query. Before sending the command, check the pins on the map to see where the robot thinks each object is."
+        "In OK-Robot, a task is a single natural-language query of the form \"pick up A (from B) and drop it on or in C\", where A is the object, B is where it currently sits (optional), and C is where it should go. In this demo, A is shown in orange, B in blue and C in purple.",
+        "The query text (A, B or C) is encoded with CLIP's text encoder, and its dot product is computed with the embedding stored in every voxel. The voxel with the highest score is taken as the most likely location of the object or location.",
+        "When B is given, it helps distinguish between similar objects. OK-Robot interprets \"A on B\" as \"A near B\": it takes the ten highest-scoring voxels for A and the fifty highest for B, computes the distance between every A–B pair, and selects the A voxel from the closest pair. This is how it can pick out the mug on the table rather than the one by the sink.",
+        "Since the 2D map is coarse, the result serves only as a navigation target. Hence, the robot uses this location to drive close to the object and then updates it with a on-board camera image for manipulation.",
+        "In this demo, you can type or speak a command, or choose a suggestion, and the demo picks out A, B and C from your sentence. Before sending the command, check the pins on the map to see where the robot believes each object is."
       ],
       "facts": [],
       "inlineConceptLinks": [],
@@ -345,11 +346,11 @@
       "key": "nav",
       "title": "Navigating, grasping and placing",
       "body": [
-        "With a target location in hand, the robot first decides where to stand. The position must be close enough for the arm to reach the object, leave room for the gripper to move, and keep a safe distance from obstacles. The paper scores candidate positions against these three criteria and chooses the best one, which typically places the robot about 40 cm from the object.",
-        "The robot then plans a route with A*, a classic search algorithm. A* explores the grid cell by cell, always expanding the cell with the lowest estimated total cost: the distance travelled so far plus a straight-line estimate of the distance remaining. OK-Robot adds a penalty for passing close to obstacles, which keeps its paths away from furniture. On the minimap, pale cells were considered, darker cells were fully explored, and the bright line is the chosen path.",
-        "On arrival, the robot stops relying on the map. It points its head camera at the object and captures a fresh RGB-D image. AnyGrasp, a pretrained grasping model, proposes grasps for everything in view, and LangSAM, which pairs a language query with SAM, keeps only the grasps on the requested object. Among these, the robot prefers grasps that are both confident and close to horizontal, because horizontal grasps tolerate small calibration errors better. It approaches the object in progressively smaller steps, closes the gripper, and tucks the object against its body before driving on.",
-        "Finally, the robot navigates to C the same way. It segments the drop location with LangSAM, estimates the height of the surface, and releases the object about 20 cm above it. This approach works for bins, sinks and bags as well as flat surfaces.",
-        "These stages run in a fixed sequence, and none of them checks whether the previous one succeeded. A failure at any stage therefore ends the task. In this demo, grasp scores are simulated, but the rules for choosing among them follow the paper."
+        "With a target location in hand, the robot first chooses where to stand. The paper scores each free point with s = s₁ + 8s₂ + 8s₃ and picks the lowest score. s₁ is the distance to the object, which keeps the robot within reach. s₂ = 40 − min(distance, 40) penalises standing closer than 40, which leaves room for the gripper. s₃, the inverse distance to the nearest obstacle within 30, keeps the robot clear of furniture. The paper gives no units; read as centimetres, the robot usually ends up about 40 cm from the object.",
+        "The robot then plans a route to that point with A* on the 2D navigation map. On the minimap, pale cells were considered, darker cells were fully explored, and the bright line is the chosen path.",
+        "On arrival, the robot stops relying on the map. It points its head camera at the object and captures a new RGB-D image. AnyGrasp, a pretrained grasping model, proposes grasps for everything in view, and LangSAM, which pairs a language query with SAM, keeps only the grasps on the requested object. Among these, the robot prefers grasps that are both confident and close to horizontal, because horizontal grasps tolerate calibration errors better than vertical or angled grasps. It approaches the object in progressively smaller steps, closes the gripper, and tucks the object against its body before driving on.",
+        "Finally, the robot navigates to C the same way. It segments the drop location with LangSAM, estimates the height of the surface, and releases the object about 20 cm above it. This approach works for different kinds of drop locations including bins, sinks and bags as well as flat surfaces.",
+        "These stages run in a fixed sequence, and none of them checks whether the previous one succeeded, i.e. open-loop execution. A failure at any stage therefore ends the task. In this demo, grasp scores are simulated, but the rules for choosing among them follow the paper."
       ],
       "facts": [],
       "inlineConceptLinks": [
@@ -372,7 +373,7 @@
         "deepDives": [
           {
             "id": "astar",
-            "title": "A* search, step by step",
+            "title": "A* search",
             "file": "src/concepts/AStar.jsx",
             "interactions": [
               "Draw / erase walls on the grid",
@@ -464,7 +465,7 @@
       ]
     },
     "astar": {
-      "title": "A* search, step by step",
+      "title": "A* search",
       "file": "src/concepts/AStar.jsx",
       "interactions": [
         "Draw / erase walls on the grid",
