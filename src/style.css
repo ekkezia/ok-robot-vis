@@ -651,3 +651,5 @@ button{font:inherit;cursor:pointer;color:inherit}
 
 /* narrow desktop: the stage is ~600px wide beside the sidebar, so only the current step shows its name */
 @media (min-width:600px) and (max-width:1100px){.stepper li em{display:none}.stepper li.on em{display:inline}}
+.vit-svg .go{cursor:pointer}.vit-svg .go:hover rect{stroke:var(--cyan);stroke-width:2}
+.vit-svg .lbl{text-anchor:start}.vit-svg .halo{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}

@@ -114,11 +114,10 @@ export const EXPLAIN = {
     concepts: ['astar'],
   },
   result: {
-    title: 'Why a task succeeds or fails',
+    title: 'Conclusion',
     body: [
-      'Because each stage depends on the one before it, errors compound. The paper notes that even when every component succeeds more than 80% of the time, the complete task can succeed less than 60% of the time.',
-      'In the paper\'s experiments, the three most common causes of failure were retrieving the wrong object from memory (9.3% of tasks), producing a grasp the robot could not execute reliably (8.0%), and hardware limitations such as calibration drift and limited reach (7.5%). Retrieval failures often depended on wording: a slightly different description of the same object could succeed where the original failed.',
-      'To explore these effects, increase the clutter, or rearrange the room after scanning and choose to keep the old map. The robot will then look for objects where they used to be.',
+      'OK-Robot shows that pre-trained models, combined with a few simple heuristics, can be deployed zero-shot to carry out pick-and-drop tasks in homes they have never seen.',
     ],
+    concepts: ['failures', 'pipeline'],
   },
 };

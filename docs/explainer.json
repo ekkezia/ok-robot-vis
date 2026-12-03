@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-03T01:20:25.664Z",
+  "generated": "2026-12-03T01:51:39.324Z",
   "source": "src/data/explainer.js (sidebar) + src/concepts/ (inline sections)",
   "sections": [
     {
@@ -346,7 +346,7 @@
       "key": "nav",
       "title": "Navigating, grasping and placing",
       "body": [
-        "With a target location in hand, the robot first chooses where to stand. The paper scores each free point with s = s₁ + 8s₂ + 8s₃ and picks the lowest score. s₁ is the distance to the object, which keeps the robot within reach. s₂ = 40 − min(distance, 40) penalises standing closer than 40, which leaves room for the gripper. s₃, the inverse distance to the nearest obstacle within 30, keeps the robot clear of furniture. The paper gives no units; read as centimetres, the robot usually ends up about 40 cm from the object.",
+        "With a target location in hand, the robot first decides how to approach the object. The paper scores each free point with s = s₁ + 8s₂ + 8s₃ and picks the lowest score. s₁ is the distance to the object, which keeps the robot within reach. s₂ = 40 − min(distance, 40) penalises standing closer than 40cm, to leaves room for the robot base and gripper. s₃, the inverse distance to the nearest obstacle within 30cm, keeps the robot clear of furniture. Typically, the robot usually ends up about 40 cm from the object.",
         "The robot then plans a route to that point with A* on the 2D navigation map. On the minimap, pale cells were considered, darker cells were fully explored, and the bright line is the chosen path.",
         "On arrival, the robot stops relying on the map. It points its head camera at the object and captures a new RGB-D image. AnyGrasp, a pretrained grasping model, proposes grasps for everything in view, and LangSAM, which pairs a language query with SAM, keeps only the grasps on the requested object. Among these, the robot prefers grasps that are both confident and close to horizontal, because horizontal grasps tolerate calibration errors better than vertical or angled grasps. It approaches the object in progressively smaller steps, closes the gripper, and tucks the object against its body before driving on.",
         "Finally, the robot navigates to C the same way. It segments the drop location with LangSAM, estimates the height of the surface, and releases the object about 20 cm above it. This approach works for different kinds of drop locations including bins, sinks and bags as well as flat surfaces.",
@@ -387,22 +387,41 @@
     },
     {
       "key": "result",
-      "title": "Why a task succeeds or fails",
+      "title": "Conclusion",
       "body": [
-        "Because each stage depends on the one before it, errors compound. The paper notes that even when every component succeeds more than 80% of the time, the complete task can succeed less than 60% of the time.",
-        "In the paper's experiments, the three most common causes of failure were retrieving the wrong object from memory (9.3% of tasks), producing a grasp the robot could not execute reliably (8.0%), and hardware limitations such as calibration drift and limited reach (7.5%). Retrieval failures often depended on wording: a slightly different description of the same object could succeed where the original failed.",
-        "To explore these effects, increase the clutter, or rearrange the room after scanning and choose to keep the old map. The robot will then look for objects where they used to be."
+        "OK-Robot shows that pre-trained models, combined with a few simple heuristics, can be deployed zero-shot to carry out pick-and-drop tasks in homes they have never seen."
       ],
       "facts": [],
       "inlineConceptLinks": [],
-      "goDeeperChips": [],
+      "goDeeperChips": [
+        "failures",
+        "pipeline"
+      ],
       "interactive": {
         "onScreen": [
           "New command",
           "Back to house",
           "Stale-map prompt: Rescan or Use the old map (after changing the room)"
         ],
-        "deepDives": []
+        "deepDives": [
+          {
+            "id": "failures",
+            "title": "Where OK-Robot fails",
+            "file": "src/concepts/Failures.jsx",
+            "interactions": [
+              "None: a Sankey of all 375 home trials and bars of failure causes by stage (static, no scan needed)"
+            ]
+          },
+          {
+            "id": "pipeline",
+            "title": "The full pipeline and what comes next",
+            "file": "src/concepts/Pipeline.jsx",
+            "interactions": [
+              "Click a component box to jump to its step (only steps you can reach)",
+              "No scan needed"
+            ]
+          }
+        ]
       }
     }
   ],
@@ -462,6 +481,21 @@
       "file": "src/concepts/BackProjection.jsx",
       "interactions": [
         "Same component as \"depth\" (see above)"
+      ]
+    },
+    "failures": {
+      "title": "Where OK-Robot fails",
+      "file": "src/concepts/Failures.jsx",
+      "interactions": [
+        "None: a Sankey of all 375 home trials and bars of failure causes by stage (static, no scan needed)"
+      ]
+    },
+    "pipeline": {
+      "title": "The full pipeline and what comes next",
+      "file": "src/concepts/Pipeline.jsx",
+      "interactions": [
+        "Click a component box to jump to its step (only steps you can reach)",
+        "No scan needed"
       ]
     },
     "astar": {

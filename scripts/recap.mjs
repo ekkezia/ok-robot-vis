@@ -12,6 +12,8 @@ const CONCEPTS = {
   sam: { title: 'SAM: from a box prompt to a mask', file: 'src/concepts/SamPrompt.jsx', interactions: ['Box mode: drag a box on the image', 'Point mode: click a point', 'Or pick one of the OWL-ViT detections as the prompt', 'Readout: mask area vs box area', 'Pick a keyframe'] },
   clip: { title: 'CLIP: one space for images and words', file: 'src/concepts/ClipSpace.jsx', interactions: ['Pick a query word from the room, or type any query and press Encode', '2D PCA map of all object vectors with the query', 'Ranked dot-product scores'] },
   backproj: { title: 'Back-projection: pixel to 3D point', file: 'src/concepts/BackProjection.jsx', interactions: ['Same component as "depth" (see above)'] },
+  failures: { title: 'Where OK-Robot fails', file: 'src/concepts/Failures.jsx', interactions: ['None: a Sankey of all 375 home trials and bars of failure causes by stage (static, no scan needed)'] },
+  pipeline: { title: 'The full pipeline and what comes next', file: 'src/concepts/Pipeline.jsx', interactions: ['Click a component box to jump to its step (only steps you can reach)', 'No scan needed'] },
   astar: { title: 'A* search', file: 'src/concepts/AStar.jsx', interactions: ['Draw / erase walls on the grid', 'Mode: A* / Dijkstra / Greedy', 'Play, pause and step through expansions', 'Reset or clear walls'] },
 };
 

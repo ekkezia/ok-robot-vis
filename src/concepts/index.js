@@ -22,4 +22,6 @@ export const CONCEPTS = {
   clip: { title: 'CLIP: Contrastive Language–Image Pre-training', short: 'Why a dot product can match "mug" to a picture.', Component: lazy(() => import('./ClipSpace.jsx')) },
   backproj: { title: 'Back-projection: pixel to 3D point', short: 'Depth + camera model + pose = a point in the room.', Component: lazy(() => import('./BackProjection.jsx')) },
   astar: { title: 'A* search', short: 'Cost so far + estimate to go. Draw walls and watch it plan.', Component: lazy(() => import('./AStar.jsx')) },
+  failures: { title: 'Analysis', short: 'All 375 home trials, stage by stage.', Component: lazy(() => import('./Failures.jsx')) },
+  pipeline: { title: 'The full pipeline and what comes next', short: 'Scan to drop, every component.', Component: lazy(() => import('./Pipeline.jsx')) },
 };
