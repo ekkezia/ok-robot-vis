@@ -7,6 +7,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { ROOMS, DIALOGUE, SHARED_LINES, fillStory } from './data/rooms.js';
 import { EXPLAIN } from './data/explainer.js';
+import { predictOutcome } from './Scene.jsx';
 import { useStore, STAGES, SERVER_STEPS, live, getItems, chipsFor, charPos, roomById } from './store.js';
 import { CATALOG, CATS } from './data/catalog.js';
 import * as S from './sim/sim.js';
@@ -333,14 +334,20 @@ function paint(c, s, layers) {
 }
 
 // ---------------- command + nav + result ----------------
+// Display order: the story's first chip goes last. Display only, so chipsFor (and the story's {example} line) is unchanged.
+const displayChips = (chips) => chips.length > 1 ? [...chips.slice(1), chips[0]] : chips;
 export function CommandBar() {
-  const s = useStore(); if (s.stage !== 'command' || !s.scan) return null; const r = room(s.roomId); const chips = chipsFor(r, s.scan.items);
+  const s = useStore(); const on = s.stage === 'command' && !!s.scan; const rb = s.roomId ? live.robot[s.roomId] : null;
+  const chips = useMemo(() => on ? displayChips(chipsFor(room(s.roomId), s.scan.items)) : [], [on, s.scan, s.roomId, s.editVer]);
+  const outcomes = useMemo(() => on ? chips.map(c => predictOutcome(s, room(s.roomId), rb, c)) : [], // eslint-disable-line react-hooks/exhaustive-deps
+    [on, chips, s.scan, s.roomId, s.clutter, s.seed, s.editVer, s.useOldMap, rb && rb.x, rb && rb.z]);
+  if (!on) return null;
   return (
     <div className="command">
       {s.useOldMap && <p className="warn">Using the old map from before the room changed.</p>}
       {/* Voice input hidden for now (speech recognition is unreliable); the Voice component is kept below. */}
       <p className="or">Tap a suggestion:</p>
-      <div className="chips" data-anchor="chip">{chips.length === 0 && <span className="muted">No movable objects yet. Add some in Build mode.</span>}{chips.map((c, i) => <button key={i} className={'chip' + (s.chip === c ? ' on' : '')} onClick={() => { s.pickChip(c); useStore.setState({ transcript: '' }); }}>Move the <b style={{ color: A_COL }}>{c.a}</b> from the <b style={{ color: B_COL }}>{c.b}</b> to the <b style={{ color: C_COL }}>{c.c}</b></button>)}</div>
+      <div className="chips" data-anchor="chip">{chips.length === 0 && <span className="muted">No movable objects yet. Add some in Build mode.</span>}{chips.map((c, i) => <button key={i} className={'chip' + (s.chip === c ? ' on' : '')} onClick={() => { s.pickChip(c); useStore.setState({ transcript: '' }); }}>Move the <b style={{ color: A_COL }}>{c.a}</b> from the <b style={{ color: B_COL }}>{c.b}</b> to the <b style={{ color: C_COL }}>{c.c}</b>{outcomes[i] && <span className={'outcome ' + (outcomes[i].ok ? 'ok' : 'bad')}> {outcomes[i].ok ? '(succeeds)' : `(fails: ${outcomes[i].type.toLowerCase()})`}</span>}</button>)}</div>
       <button className="primary go" disabled={!s.chip} onClick={s.go}>Send to robot</button>
     </div>
   );
@@ -366,7 +373,7 @@ function Voice() {
   };
   const animate = (getLevel) => { let raf; const tick = () => { bars.current.forEach((el, i) => { if (el) el.style.transform = `scaleY(${0.15 + getLevel(i)})`; }); raf = requestAnimationFrame(tick); }; tick(); return () => cancelAnimationFrame(raf); };
   const simulate = () => {
-    const r = room(s.roomId); const first = s.chip || chipsFor(r, s.scan.items)[0]; if (!first) { finish(''); return; } const target = chipText(first); let k = 0; useStore.setState({ transcript: '' });
+    const r = room(s.roomId); const first = s.chip || displayChips(chipsFor(r, s.scan.items))[0]; if (!first) { finish(''); return; } const target = chipText(first); let k = 0; useStore.setState({ transcript: '' });
     const stopAnim = animate(i => 0.5 + 0.5 * Math.abs(Math.sin(performance.now() / 120 + i * 0.7)) * Math.random());
     const id = setInterval(() => { k += 2; useStore.setState({ transcript: target.slice(0, k) }); if (k >= target.length) { clearInterval(id); setTimeout(() => finish(target), 350); } }, 45);
     stop.current = () => { clearInterval(id); stopAnim(); };

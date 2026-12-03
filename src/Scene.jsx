@@ -46,7 +46,7 @@ function Character({ room, hidden, onPick, showTag }) {
   if (hidden) return null;
   const skin = '#e8b98f', hair = ['#3b2a20', '#c9a24b', '#1d1d1d', '#7a3b2a'][ROOMS.indexOf(room) % 4];
   return (
-    <group ref={g} position={[ox + ch.pos[0], 0, oz + ch.pos[1]]} rotation={[0, Math.PI, 0]} onClick={(e) => { if (useStore.getState().build || e.delta > 6) return; e.stopPropagation(); onPick && onPick(); }}>
+    <group ref={g} position={[ox + ch.pos[0], 0, oz + ch.pos[1]]} rotation={[0, Math.PI, 0]} onClick={(e) => { const st = useStore.getState(); if (st.build || st.stage !== 'overview' || e.delta > 6) return; e.stopPropagation(); onPick && onPick(); }}>
       {[-1, 1].map(s => <group key={s}><mesh position={[s * 0.08, 0.42, 0]} castShadow><capsuleGeometry args={[0.065, 0.62, 4, 10]} /><meshStandardMaterial color="#3d4a63" /></mesh><mesh position={[s * 0.08, 0.04, 0.04]} castShadow><boxGeometry args={[0.11, 0.08, 0.22]} /><meshStandardMaterial color="#2b2b2b" /></mesh></group>)}
       <mesh position={[0, 1.08, 0]} castShadow><capsuleGeometry args={[0.19, 0.32, 6, 14]} /><meshStandardMaterial color={ch.color} roughness={0.85} /></mesh>
       {[-1, 1].map(s => <group key={s} position={[s * 0.25, 1.22, 0]} rotation={[0, 0, s * 0.12]}><mesh position={[0, -0.2, 0]} castShadow><capsuleGeometry args={[0.055, 0.36, 4, 10]} /><meshStandardMaterial color={ch.color} roughness={0.85} /></mesh><mesh position={[0, -0.45, 0]}><sphereGeometry args={[0.055, 10, 8]} /><meshStandardMaterial color={skin} /></mesh></group>)}
@@ -293,13 +293,35 @@ function NavDriver() {
 function snap(P, k, robot) { if (P.snaps[k]) return; P.snaps[k] = { robot: { ...robot }, carry: live.carry, carryY: live.carryY, grasp: live.grasp, dropZ: live.dropZ, picked: P.picked ? [...P.picked.pos] : null }; }
 function restore(P, k, robot) { const sn = P.snaps[k]; if (!sn) return; Object.assign(robot, sn.robot); live.carry = sn.carry; live.carryY = sn.carryY; live.grasp = sn.grasp; live.dropZ = sn.dropZ; if (P.picked && sn.picked) P.picked.pos = [...sn.picked]; live.carryPos = null; }
 function angDiff(a, b) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
-function planAll(s, room, robot) {
-  const { scan, retrieval, chip, clutter, seed } = s; const nowItems = getItems(room.id, clutter[room.id], seed[room.id]);
+// The decision part of a run, with no phases or rendering: retrieval target -> leg to A -> pick check -> leg to C -> right object?
+// planAll and predictOutcome both call this, so the label on a chip and the actual result cannot disagree.
+function decide(s, room, robot, chip, retrieval) {
+  const { scan, clutter, seed } = s; const nowItems = getItems(room.id, clutter[room.id], seed[room.id]);
   const infl = scan.infl, raw = scan.raw;
   const start = S.nearestFree(infl, robot.x / S.CELL, robot.z / S.CELL); const reach = S.reachable(infl, start);
   const pA = S.voxCenter(scan.voxels[retrieval.chosen]); const pC = S.voxCenter(scan.voxels[retrieval.target]);
   const legA = legPlan(infl, raw, reach, start, pA); const want = S.intendedItem(nowItems, chip.a, chip.b);
   const near = S.nearestItem(nowItems, pA); const picked = near.item && near.dist < 0.45 ? near.item : null;
+  const D = { nowItems, infl, raw, pA, pC, legA, want, picked, legC: null, result: null };
+  if (!legA.a.path) { D.result = { ok: false, type: 'Navigation failure', why: 'No path to a standing spot near the object: the inflated obstacles closed the gap.' }; return D; }
+  if (!picked) { D.result = { ok: false, type: s.useOldMap ? 'Stale map' : 'Retrieval failure', why: s.useOldMap ? 'The map still shows the object here, but the room changed after the scan. Nothing to pick up.' : 'The best-matching voxel was not on a real object (a mask bleed or a misplaced detection).' }; return D; }
+  const startC = legA.a.path[legA.a.path.length - 1]; D.legC = legPlan(infl, raw, S.reachable(infl, startC), startC, pC);
+  if (!D.legC.a.path) { D.result = { ok: false, type: 'Navigation failure', why: 'Holding the object, but no path to the drop target.' }; return D; }
+  const right = want && picked.id === want.id;
+  D.result = right ? { ok: true, type: 'Success', why: `Picked the ${picked.label} you meant and dropped it at the ${chip.c}.` } : { ok: false, type: 'Retrieval failure', why: `It fetched a ${picked.label}${picked.label === chip.a ? ', but not the one you meant' : ` instead of the ${chip.a}`}. In the paper, wrong retrieval was the most common failure (9.3%).` };
+  return D;
+}
+// What would happen if the robot ran this suggestion from where it stands now? Pure: no state is changed.
+export function predictOutcome(s, room, robot, chip) {
+  const { scan } = s; if (!scan) return null;
+  const rb = robot || { x: room.dock[0], z: room.dock[1] };
+  const retrieval = S.retrieve(scan.voxels, chip.a, chip.b); const t = S.retrieveTarget(scan.voxels, chip.c);
+  const { ok, type } = decide(s, room, rb, chip, { ...retrieval, target: t.chosen }).result;
+  return { ok, type };
+}
+function planAll(s, room, robot) {
+  const { retrieval, chip, seed } = s;
+  const D = decide(s, room, robot, chip, retrieval); const { nowItems, pA, pC, legA, picked } = D;
   const phases = []; const fin = (r) => ({ name: 'done', kind: 'wait', dur: 0.4, onDone: () => { live.carry = null; s.finish(r); } });
   const legPhases = (leg, L, p) => [
     { name: 'retrieve', leg, kind: 'wait', dur: 1.4, pub: { target: p } },
@@ -307,10 +329,10 @@ function planAll(s, room, robot) {
     { name: 'astar', leg, kind: 'wait', dur: L.a.path ? 2.2 : 2.6, pub: { order: L.a.order, path: L.a.path, stand: L.ss, target: p } },
   ];
   phases.push(...legPhases('A', legA, pA));
-  if (!legA.a.path) { phases.push(fin({ ok: false, type: 'Navigation failure', why: 'No path to a standing spot near the object: the inflated obstacles closed the gap.' })); return { phases, k: 0, t: 0, picked }; }
+  if (!legA.a.path) { phases.push(fin(D.result)); return { phases, k: 0, t: 0, picked }; }
   phases.push({ name: 'drive', leg: 'A', kind: 'drive', path: legA.a.path, dur: Math.max(1.5, legA.a.path.length * 0.09), pub: { path: legA.a.path, target: pA } });
   phases.push({ name: 'face', leg: 'A', kind: 'face', to: pA, dur: 0.6, pub: { path: legA.a.path, target: pA } });
-  if (!picked) { phases.push({ name: 'grasp', leg: 'A', kind: 'wait', dur: 1.8, pub: { missing: true } }); phases.push(fin({ ok: false, type: s.useOldMap ? 'Stale map' : 'Retrieval failure', why: s.useOldMap ? 'The map still shows the object here, but the room changed after the scan. Nothing to pick up.' : 'The best-matching voxel was not on a real object (a mask bleed or a misplaced detection).' })); return { phases, k: 0, t: 0, picked }; }
+  if (!picked) { phases.push({ name: 'grasp', leg: 'A', kind: 'wait', dur: 1.8, pub: { missing: true } }); phases.push(fin(D.result)); return { phases, k: 0, t: 0, picked }; }
   const sd = seed[room.id] || 1;
   phases.push({ name: 'grasp', leg: 'A', kind: 'wait', dur: 8, pub: { picked: picked.label },
     head: { look: picked.pos, make: (h, rb) => { // AnyGrasp proposals -> LangSam mask filter -> S - theta^4/10
@@ -319,9 +341,9 @@ function planAll(s, room, robot) {
       live.grasp = best ? { p: best.p, a: best.a } : null;
       return { kind: 'grasp', query: chip.a, maskId: idx, grasps: all, best: best && all.indexOf(best), way: best ? S.approachPath(best).map(q => h.project(q).slice(0, 2)) : null }; } },
     onDone: () => { live.carry = { roomId: room.id, id: picked.id }; live.grasp = null; } });
-  const startC = legA.a.path[legA.a.path.length - 1]; const reachC = S.reachable(infl, startC); const legC = legPlan(infl, raw, reachC, startC, pC);
+  const legC = D.legC;
   phases.push(...legPhases('C', legC, pC));
-  if (!legC.a.path) { phases.push(fin({ ok: false, type: 'Navigation failure', why: 'Holding the object, but no path to the drop target.' })); return { phases, k: 0, t: 0, picked }; }
+  if (!legC.a.path) { phases.push(fin(D.result)); return { phases, k: 0, t: 0, picked }; }
   phases.push({ name: 'drive', leg: 'C', kind: 'drive', path: legC.a.path, dur: Math.max(1.5, legC.a.path.length * 0.09), pub: { path: legC.a.path, target: pC } });
   phases.push({ name: 'face', leg: 'C', kind: 'face', to: pC, dur: 0.6, pub: { path: legC.a.path, target: pC } });
   const cPool = nowItems.filter(i => i.label === chip.c); const cItem = S.nearestItem(cPool.length ? cPool : nowItems.filter(i => i.kind === 'furniture' || i.container), pC, false).item; // LangSam stand-in for C
@@ -330,8 +352,7 @@ function planAll(s, room, robot) {
       if (!cItem) return { kind: 'drop', query: chip.c, none: true };
       const dp = S.dropPoint(cItem, rb, sd); live.dropZ = dp.zmax; return { kind: 'drop', query: chip.c, maskId: h.idIndex[cItem.id], ...dp, P: dp.P.filter((_, k) => k % 2 === 0) }; } },
     onDone: () => { const it = picked; it.pos = [pC[0], pC[1] + it.size[1] / 2 + 0.02, pC[2]]; live.carry = null; live.dropZ = null; } });
-  const right = want && picked.id === want.id;
-  phases.push(fin(right ? { ok: true, type: 'Success', why: `Picked the ${picked.label} you meant and dropped it at the ${chip.c}.` } : { ok: false, type: 'Retrieval failure', why: `It fetched a ${picked.label}${picked.label === chip.a ? ', but not the one you meant' : ` instead of the ${chip.a}`}. In the paper, wrong retrieval was the most common failure (9.3%).` }));
+  phases.push(fin(D.result));
   return { phases, k: 0, t: 0, picked };
 }
 function legPlan(infl, raw, reach, start, p) {
