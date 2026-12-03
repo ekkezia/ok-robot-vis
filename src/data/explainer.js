@@ -118,6 +118,6 @@ export const EXPLAIN = {
     body: [
       'OK-Robot shows that pre-trained models, combined with a few simple heuristics, can be deployed zero-shot to carry out pick-and-drop tasks in homes they have never seen.',
     ],
-    concepts: ['failures', 'pipeline'],
+    concepts: ['failures', 'pipeline', 'references'],
   },
 };

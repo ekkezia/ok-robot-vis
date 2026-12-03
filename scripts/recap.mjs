@@ -15,6 +15,7 @@ const CONCEPTS = {
   failures: { title: 'Where OK-Robot fails', file: 'src/concepts/Failures.jsx', interactions: ['None: a Sankey of all 375 home trials and bars of failure causes by stage (static, no scan needed)'] },
   pipeline: { title: 'The full pipeline and what comes next', file: 'src/concepts/Pipeline.jsx', interactions: ['Click a component box to jump to its step (only steps you can reach)', 'No scan needed'] },
   astar: { title: 'A* search', file: 'src/concepts/AStar.jsx', interactions: ['Draw / erase walls on the grid', 'Mode: A* / Dijkstra / Greedy', 'Play, pause and step through expansions', 'Reset or clear walls'] },
+  references: { title: 'References', file: 'src/concepts/References.jsx', interactions: ['None: static list of 12 papers and tools; each title links out (no scan needed)'] },
 };
 
 // On-screen interactions available while each sidebar section is showing.

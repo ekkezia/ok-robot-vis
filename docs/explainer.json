@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-03T01:51:39.324Z",
+  "generated": "2026-12-03T03:50:37.246Z",
   "source": "src/data/explainer.js (sidebar) + src/concepts/ (inline sections)",
   "sections": [
     {
@@ -395,7 +395,8 @@
       "inlineConceptLinks": [],
       "goDeeperChips": [
         "failures",
-        "pipeline"
+        "pipeline",
+        "references"
       ],
       "interactive": {
         "onScreen": [
@@ -419,6 +420,14 @@
             "interactions": [
               "Click a component box to jump to its step (only steps you can reach)",
               "No scan needed"
+            ]
+          },
+          {
+            "id": "references",
+            "title": "References",
+            "file": "src/concepts/References.jsx",
+            "interactions": [
+              "None: static list of 12 papers and tools; each title links out (no scan needed)"
             ]
           }
         ]
@@ -506,6 +515,13 @@
         "Mode: A* / Dijkstra / Greedy",
         "Play, pause and step through expansions",
         "Reset or clear walls"
+      ]
+    },
+    "references": {
+      "title": "References",
+      "file": "src/concepts/References.jsx",
+      "interactions": [
+        "None: static list of 12 papers and tools; each title links out (no scan needed)"
       ]
     }
   }

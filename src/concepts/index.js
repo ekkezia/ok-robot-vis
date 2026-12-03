@@ -24,4 +24,5 @@ export const CONCEPTS = {
   astar: { title: 'A* search', short: 'Cost so far + estimate to go. Draw walls and watch it plan.', Component: lazy(() => import('./AStar.jsx')) },
   failures: { title: 'Analysis', short: 'All 375 home trials, stage by stage.', Component: lazy(() => import('./Failures.jsx')) },
   pipeline: { title: 'The full pipeline and what comes next', short: 'Scan to drop, every component.', Component: lazy(() => import('./Pipeline.jsx')) },
+  references: { title: 'References', short: 'Papers and tools used in this explainer.', Component: lazy(() => import('./References.jsx')) },
 };

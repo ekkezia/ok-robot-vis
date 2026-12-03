@@ -664,3 +664,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .minimap.full canvas{cursor:zoom-out}
 .maptools{padding-right:44px}
 .maptools .ghost{background:#7cf0ff;color:#0b1220!important;border-color:#7cf0ff!important;font-weight:800}
+
+.concept-inline .refs{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.45;color:var(--muted)}
+.concept-inline .refs li{padding-left:1.5em;text-indent:-1.5em;margin:0 0 6px}
+.concept-inline .refs a{color:var(--cyan)}
