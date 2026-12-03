@@ -21,10 +21,10 @@ npm run preview     # serve the built file locally
 - `src/models.jsx`, `src/textures.js` – procedural furniture and textures
 - `src/UI.jsx`, `src/App.jsx`, `src/style.css` – interface
 
-## Open items
+<!-- ## Open items
 - Confirm the paper's standing-spot formula (s = s1 + 8·s2 + 8·s3) units and terms
 - Replace simulated perception with real OWL-ViT / SAM / CLIP outputs (needs a GPU)
-- Microphone does not work inside the claude.ai artifact viewer; real speech works when hosted elsewhere in Chrome
+- Microphone does not work inside the claude.ai artifact viewer; real speech works when hosted elsewhere in Chrome -->
 
 <!--
 ## Overlay cards (src/data/overlays.js)
@@ -38,5 +38,5 @@ Arya's cards float over the stage (screens ≥ 1024 px wide), next to the compon
 - **Pins:** hovering a pin card outlines the element(s) with a matching `data-anchor` (clutter, phone, phone-depth, phone-caption, box, label, swaps, mask, crop, voxel, confidence, margin, chip, minimap, pinA, pinB, pinC, stand, object, resultcard, robot). `pinA/pinB/pinC` match the 3D pins in the live view first, then the minimap.
 - **Readout fields filled by the sim:** scan `k dmin dmax n w h` · detect/segment `label score x1 y1 x2 y2 cos mask_px box_px` (top box in the frame on screen) · embed `d label sim` · voxel `i j k n w label` (strongest voxel) · nav.retrieve `score` · nav.stand `d dobs s` · nav.astar `len expanded` · nav.grasp `S theta final` · nav.drop `xm ym zmax`. Unknown fields show "—". Values from simulated vectors or scores are marked "(sim.)".
 -->
-## Content recap
-`npm run recap` writes `docs/explainer.json` and `docs/overlays.json`: every sidebar section and overlay card in one place, with the interactive parts listed. Generated: edit the source files, not these.
+<!-- ## Content recap
+`npm run recap` writes `docs/explainer.json` and `docs/overlays.json`: every sidebar section and overlay card in one place, with the interactive parts listed. Generated: edit the source files, not these. -->

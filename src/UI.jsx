@@ -521,7 +521,7 @@ export function Welcome() {
     <div className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div className="welcome-inner">
         <p className="w-kicker">Robot Perception · An interactive simulation</p>
-        <h1 id="welcome-title">OK-Robot Vis</h1>
+        <h1 id="welcome-title">OK-Robot Sim</h1>
         <p className="w-sub">A hands-on simulation of <b>OK-Robot</b> (NYU &amp; AI at Meta, 2024), a robot that tidies real homes using only off-the-shelf AI models.</p>
         <ol className="w-steps"><li><b>Scan</b> a room with an iPhone</li><li><b>Watch</b> the robot build its memory</li><li><b>Tell</b> it what to move</li></ol>
         <div className="w-row">
