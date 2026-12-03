@@ -413,6 +413,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .gp-q{position:absolute;left:8px;top:8px;font-style:normal;font-size:12px;background:rgba(11,18,32,.75);padding:2px 8px;border-radius:8px}.gp-q:empty{display:none}.gp-q em{font-style:normal;font-weight:800}
 .gp-q .ref-A{color:#f28c28}.gp-q .ref-C{color:#c9a7ff}
 .gp-steps{display:flex;gap:4px;list-style:none;padding:0;margin:10px 0 6px;flex-wrap:wrap}.gp-steps li{font-size:11px;padding:3px 8px;border-radius:999px;background:#121c2e;color:#64748b}.gp-steps li.done{color:#94a3b8}.gp-steps li.on{background:var(--glow);color:#0b1220;font-weight:800}
+.gp-steps li{padding:0}.gp-steps button{all:unset;display:block;padding:3px 8px;border-radius:999px;cursor:pointer}.gp-steps li:not(.on) button:hover{background:#1c2a40;color:#cbd5e1}.gp-steps button:focus-visible{outline:2px solid var(--glow);outline-offset:1px}
 .grasppanel p{margin:4px 0 8px;line-height:1.45}
 .gp-read{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#94a3b8}.gp-read .mono{font-family:'JetBrains Mono',monospace;color:#e2e8f0}
 .gp-strip{display:grid;grid-template-columns:1.25fr 1fr;gap:6px;margin-bottom:6px}.gp-strip svg{width:100%;height:auto;background:#121c2e;border-radius:8px}.gp-strip text{fill:#94a3b8;font-size:8px}

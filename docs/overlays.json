@@ -641,19 +641,6 @@
                 "element": "robot",
                 "behaviour": "leader line to the element; hover/focus the card to highlight it"
               }
-            },
-            {
-              "kind": "note",
-              "place": "bl",
-              "title": "No step checks whether the last one worked",
-              "figureLabels": [
-                "drive",
-                "grasp",
-                "drive",
-                "drop",
-                "fixed order · nothing checks the step before"
-              ],
-              "source": "OK-Robot Sec. II-D"
             }
           ]
         }
